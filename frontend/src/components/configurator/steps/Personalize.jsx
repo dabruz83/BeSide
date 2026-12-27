@@ -329,11 +329,11 @@ export const Personalize = ({
             <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
           </button>
         ))}
-        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id);}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari' : 'Finestrini'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
+        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id);}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari posteriori' : 'Finestrini posteriori'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
         {selectedVariant && <button type="button" onClick={() => onResetZone(currentZone)} className="shrink-0 rounded-lg px-3 py-2 text-xs text-[#E0B840] hover:bg-[#E0B840]/10">Rimuovi personalizzazione</button>}
       </div>
         {tintZone ? <div className="space-y-2">
-          <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari anteriori e posteriori'}</p>
+          <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
           <div className="grid grid-cols-4 gap-1">
           {[{id:null,label:'Originale',price:0}, ...tintOptions].map(option => {
