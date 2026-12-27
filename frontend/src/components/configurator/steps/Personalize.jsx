@@ -336,14 +336,14 @@ export const Personalize = ({
         </p>
 
         <div className="mb-2 rounded-xl border border-[#2A2A3E] bg-[#1A1A2E] p-2">
-          <p className="mb-2 text-xs text-[#AAA]">Scorri i colori →</p>
+          <p className="mb-2 text-xs text-[#AAA]">Scorri i codici pellicola →</p>
           <div ref={carouselRef} className="flex gap-2 overflow-x-auto snap-x snap-mandatory pb-2">
             {visibleVariants.map((variant) => {
               const isSelected = selectedVariant?.id === variant.id;
               return (
                 <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} title={`Codice ${variant.code}`} className={`group flex w-12 shrink-0 snap-start flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
-                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><img loading="lazy" decoding="async" src={variant.views[view] || variant.views.front || variant.views.rear} alt="" className="h-full w-full object-contain scale-[3]" /></span>
-                  <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.code}</span>
+                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><span className="text-[9px] text-white" aria-hidden="true">{variant.code}</span></span>
+                  <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.finish}</span>
                 </button>
               );
             })}
