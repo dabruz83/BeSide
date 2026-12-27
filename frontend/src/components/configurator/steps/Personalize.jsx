@@ -191,7 +191,7 @@ export const Personalize = ({
       className="wrap-layout grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
     >
       <section className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
-        <div className={`wrap-preview-image relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[16/9] lg:aspect-[16/10]" : "aspect-[16/10]"}`}>
+        <div className={`wrap-preview-image relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[4/3] lg:aspect-[16/10]" : "aspect-[4/3] lg:aspect-[16/10]"}`}>
           {uploadedPhoto ? (
             <div className="relative h-full w-full bg-white">
               {modifiedPhoto ? (
@@ -212,7 +212,7 @@ export const Personalize = ({
               <button
                 key={candidate}
                 type="button"
-                onClick={() => onViewChange(candidate)}
+                onClick={() => { resetZoom(); onViewChange(candidate); }}
                 className={`rounded-lg px-3 py-1.5 transition ${view === candidate ? 'bg-[#E0B840] text-[#0D0D1A]' : 'bg-[#F3F3F3] text-[#555]'}`}
               >
                 {candidate === 'front' ? 'Anteriore' : 'Posteriore'}
@@ -225,7 +225,7 @@ export const Personalize = ({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-1.5">
           {!uploadedPhoto && !compare && <button type="button" onClick={() => zoom>1 ? resetZoom() : setZoom(2)} className="rounded border px-2 py-1 text-xs text-[#333]">{zoom>1 ? "1×" : "Zoom 2×"}</button>}
-          <span className="text-xs font-semibold text-[#333]">{price} €</span>
+          <span className="hidden landscape:inline text-xs font-semibold text-[#333]">{price} €</span>
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
           <button type="button" onClick={() => photoInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#D0A92E] px-3 py-2 text-xs font-semibold text-[#8A6A00] transition hover:bg-[#E0B840]/15">
             <ImagePlus className="h-4 w-4" /> Carica la tua foto
