@@ -1,3 +1,4 @@
+import { TINTING_FARI } from './tinting';
 // City Car: all artwork is aligned to the original 9000 x 5500 coordinate system.
 // Source bounds exclude the separate 20px black strip at the top of the front PNG.
 // Center both views on the visible vehicle, not on the transparent canvas.
@@ -51,8 +52,8 @@ export function getCityCarWrapOverlays(zoneSelections = {}, view) {
 
 export function getCityCarGlassOverlays(tinting, view) {
   const glass = CITY_CAR_GLASS[tinting?.vetri]?.[view];
-  const lightCode = { fp1: 50, fp2: 25 }[tinting?.fari];
-  const light = view === 'rear' ? CITY_CAR_LIGHTS[lightCode]?.[view] : null;
+  const lightCode = TINTING_FARI.find(option => option.id === tinting?.fari)?.assetCode;
+  const light = CITY_CAR_LIGHTS[lightCode]?.[view];
   return [glass, light].filter(Boolean);
 }
 
