@@ -1,0 +1,32 @@
+import React, {useEffect, useState} from 'react';
+import axios from 'axios';
+import {API, useAuth} from '@/App';
+import {Link} from 'react-router-dom';
+
+const vehicles = [['city','City Car'],['suv','SUV'],['wagon','Station Wagon'],['minivan','Pulmino'],['commercial_compact','Commerciale compatto'],['commercial_large','Furgonato'],['commercial_flatbed','Cassonato']];
+const modes = [['fixed','Prezzo fisso'],['from','A partire da'],['range','Da – a'],['quote','Su preventivo']];
+const blank = {vehicle:'city',manufacturer:'3M',series:'',finish:'Lucida',service:'Full wrap',mode:'fixed',min_cents:null,max_cents:null};
+export function WrapPricingPage(){
+ const {user}=useAuth();
+ const editable=['owner','admin'].includes(user?.role);
+ const [data,setData]=useState(null), [draft,setDraft]=useState(blank), [brand,setBrand]=useState(''), [error,setError]=useState(''), [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
+ useEffect(()=>{axios.get(API+'/wrap-pricing').then(r=>setData(r.data)).catch(()=>setError('Impossibile caricare il listino'));},[]);
+ const change=(k,v)=>setDraft(d=>({...d,[k]:v}));
+ const save=async next=>{setBusy(true);setError('');setNotice('');try{const r=await axios.put(API+'/wrap-pricing',next);setData(r.data);setNotice('Listino salvato');return true;}catch(e){setError(typeof e.response?.data?.detail==='string'?e.response.data.detail:'Salvataggio non riuscito');return false;}finally{setBusy(false);}};
+ const addBrand=async()=>{const name=brand.trim();if(!name||data.manufacturers.some(x=>x.toLowerCase()===name.toLowerCase())){setError('Inserisci un produttore nuovo');return;}if(await save({...data,manufacturers:[...data.manufacturers,name]})){change('manufacturer',name);setBrand('');}};
+ const addEntry=async()=>{const entry={...draft,min_cents:draft.mode==='quote'?null:draft.min_cents,max_cents:draft.mode==='range'?draft.max_cents:null};const key=e=>JSON.stringify([e.vehicle,e.manufacturer,e.series,e.finish,e.service]);await save({...data,entries:[...data.entries.filter(e=>key(e)!==key(entry)),entry]});};
+ const input='w-full rounded-md border border-border bg-background p-2';
+ const button='rounded-md bg-primary text-primary-foreground px-4 py-2 disabled:opacity-50';
+ const money=n=>n==null?'':(n/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+ return <main className="p-4 max-w-5xl mx-auto space-y-5"><Link to="/configurator">← Configuratore</Link><h1 className="text-2xl font-bold">WRAPCONFIG · Gestione listini</h1>{error&&<p role="alert" className="text-red-500">{error}</p>}{notice&&<p role="status">{notice}</p>}{!data?<p>Caricamento listino…</p>:<>
+ {editable&&<section className="space-y-4 rounded-xl border p-4"><h2 className="font-semibold">Produttori</h2><div className="flex gap-2"><input className={input} value={brand} maxLength={100} onChange={e=>setBrand(e.target.value)} placeholder="Nuovo produttore"/><button className={button} disabled={busy} onClick={addBrand}>+ Aggiungi produttore</button></div>
+ <h2 className="font-semibold">Voce di listino</h2><div className="grid sm:grid-cols-2 gap-3">
+ <label>Veicolo<select className={input} value={draft.vehicle} onChange={e=>change('vehicle',e.target.value)}>{vehicles.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+ <label>Produttore<select className={input} value={draft.manufacturer} onChange={e=>change('manufacturer',e.target.value)}>{data.manufacturers.map(v=><option key={v}>{v}</option>)}</select></label>
+ {['series','finish','service'].map((k,i)=><label key={k}>{['Serie','Finitura','Lavorazione'][i]}<input className={input} maxLength={100} value={draft[k]} onChange={e=>change(k,e.target.value)}/></label>)}
+ <label>Modalità<select className={input} value={draft.mode} onChange={e=>change('mode',e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+ {draft.mode!=='quote'&&<label>Prezzo / minimo (€)<input className={input} type="number" min="0" step=".01" value={draft.min_cents==null?'':draft.min_cents/100} onChange={e=>change('min_cents',e.target.value===''?null:Math.round(Number(e.target.value)*100))}/></label>}
+ {draft.mode==='range'&&<label>Massimo (€)<input className={input} type="number" min="0" step=".01" value={draft.max_cents==null?'':draft.max_cents/100} onChange={e=>change('max_cents',e.target.value===''?null:Math.round(Number(e.target.value)*100))}/></label>}
+ </div><button className={button} disabled={busy} onClick={addEntry}>Salva voce</button></section>}
+ <section className="space-y-2"><h2 className="font-semibold">Listino aziendale</h2>{!data.entries.length&&<p>Nessun prezzo impostato.</p>}{data.entries.map((e,i)=><div key={i} className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-2"><div><strong>{e.service}</strong><p>{vehicles.find(v=>v[0]===e.vehicle)?.[1]} · {e.manufacturer} · {e.series} · {e.finish}</p><p>{modes.find(v=>v[0]===e.mode)?.[1]} {money(e.min_cents)} {e.mode==='range'?' – '+money(e.max_cents):''}</p></div>{editable&&<div className="flex gap-3"><button disabled={busy} onClick={()=>setDraft({...e})}>Modifica</button><button disabled={busy} onClick={()=>save({...data,entries:data.entries.filter((_,j)=>j!==i)})}>Elimina</button></div>}</div>)}</section></>}</main>;
+}
