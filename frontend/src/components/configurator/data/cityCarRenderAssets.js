@@ -51,7 +51,9 @@ export function getCityCarWrapOverlays(zoneSelections = {}, view) {
 
 export function getCityCarGlassOverlays(tinting, view) {
   const glass = CITY_CAR_GLASS[tinting?.vetri]?.[view];
-  return glass ? [glass] : [];
+  const lightCode = { fp1: 50, fp2: 25 }[tinting?.fari];
+  const light = view === 'rear' ? CITY_CAR_LIGHTS[lightCode]?.[view] : null;
+  return [glass, light].filter(Boolean);
 }
 
 // Approximate diffuse recoloring in sRGB. Source shading stays visible; not a calibrated film sample.
