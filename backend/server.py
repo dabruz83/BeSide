@@ -7343,6 +7343,9 @@ app.include_router(build_billing_router(
 ))
 
 # Include the router in the main app
+from wrap_pricing import build_wrap_pricing_router
+app.include_router(build_wrap_pricing_router(db, require_company_roles))
+
 app.include_router(api_router)
 
 app.add_middleware(
