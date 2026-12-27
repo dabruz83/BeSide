@@ -114,6 +114,12 @@ export const DashboardPage = () => {
 
   return (
     <div className="space-y-6">
+      {['owner','admin','member'].includes(user?.role) && (
+        <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div><p className="font-semibold">WRAPCONFIG</p><p className="text-sm text-muted-foreground">Listini aziendali e richieste di preventivo</p></div>
+          <Button asChild variant="outline"><Link to="/configurator/pricing">Listini</Link></Button>
+        </CardContent></Card>
+      )}
       {user?.onboarding_enabled && !user?.onboarding_complete && (
         <Card className="border-primary/30 bg-primary/5"><CardContent className="flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-primary">Personalizza la tua esperienza</p><p className="text-sm text-muted-foreground">Completa il breve profilo per ordinare suggerimenti e funzionalità.</p></div><Link to="/personalizza"><Button>Inizia</Button></Link></CardContent></Card>
       )}
