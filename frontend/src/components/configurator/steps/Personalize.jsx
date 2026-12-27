@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
 import { FILM_LIST } from '../data/films';
 import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
-import { getCityCarWrapOverlays } from '../data/cityCarRenderAssets';
+import { getCityCarWrapOverlays, getCityCarGlassOverlays } from '../data/cityCarRenderAssets';
 import { VehiclePreview } from '../preview/VehiclePreview';
 import { BeforeAfterSlider } from '../preview/BeforeAfterSlider';
 import { PhotoMaskEditor } from '../preview/PhotoMaskEditor';
@@ -15,6 +16,9 @@ export const Personalize = ({
   view,
   assets,
   zoneSelections,
+  tinting = {},
+  onSelectVetri,
+  onSelectFari,
   activeZone,
   onViewChange,
   onColorChange,
@@ -78,7 +82,10 @@ export const Personalize = ({
   }), [variants, finishFilter, search, view]);
 
   useEffect(() => { if (carouselRef.current) carouselRef.current.scrollLeft = 0; }, [currentZone, finishFilter, search]);
-  const overlays = cityCar ? getCityCarWrapOverlays(zoneSelections, view) : [];
+  const overlays = cityCar ? [...getCityCarWrapOverlays(zoneSelections, view), ...getCityCarGlassOverlays(tinting, view)] : [];
+  const tintZone = currentZone === 'vetri' || currentZone === 'fari';
+  const tintOptions = currentZone === 'vetri' ? TINTING_VETRI : TINTING_FARI;
+  const selectTint = currentZone === 'vetri' ? onSelectVetri : onSelectFari;
 
   useEffect(() => () => {
     if (uploadedPhoto?.url) URL.revokeObjectURL(uploadedPhoto.url);
@@ -322,8 +329,14 @@ export const Personalize = ({
             <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
           </button>
         ))}
+        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id); if(id === 'fari') onViewChange('rear');}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari posteriori' : 'Finestrini'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
         {selectedVariant && <button type="button" onClick={() => onResetZone(currentZone)} className="shrink-0 rounded-lg px-3 py-2 text-xs text-[#E0B840] hover:bg-[#E0B840]/10">Rimuovi personalizzazione</button>}
       </div>
+        {tintZone ? <div className="space-y-2">
+          <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
+          <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
+          {[{id:null,label:'Originale',price:0}, ...tintOptions].map(option => <button key={option.id || 'none'} type="button" onClick={() => {if(currentZone === 'fari') onViewChange('rear'); selectTint(option.id);}} className={`flex w-full items-center justify-between gap-2 rounded-lg border p-3 text-left text-xs ${(tinting[currentZone] || null) === option.id ? 'border-[#E0B840] text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{option.label}</span><span>{(tinting[currentZone] || null) === option.id ? '✓' : ''}</span></button>)}
+        </div> : <>
         <label className="mb-3 block text-xs text-[#AAA]">
           Finitura
           <div className="mt-1 flex flex-wrap gap-2">
@@ -352,6 +365,7 @@ export const Personalize = ({
           {visibleVariants.length === 0 && <p className="py-4 text-center text-xs text-[#777]">Nessuna variante reale corrisponde ai filtri selezionati.</p>}
         </div>
 
+        </>}
         </div>
       </aside>
 
