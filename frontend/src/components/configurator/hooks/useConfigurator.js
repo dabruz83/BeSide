@@ -1,4 +1,4 @@
-import { useReducer, useCallback, useMemo } from 'react';
+import { useReducer, useCallback, useMemo, useEffect } from 'react';
 import { calculatePrice } from '../utils/priceCalculator';
 
 // Stato iniziale del configuratore
@@ -134,7 +134,20 @@ function configuratorReducer(state, action) {
 
 // Hook principale
 export function useConfigurator() {
-  const [state, dispatch] = useReducer(configuratorReducer, initialState);
+  const storageKey = 'beside:wrap-draft:v1';
+  const [state, dispatch] = useReducer(configuratorReducer, initialState, (defaults) => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+      if (!draft || !draft.vehicle || !Number.isInteger(draft.step) || draft.step < 0 || draft.step > 5) return defaults;
+      return { ...defaults, ...draft, customerEmail: '', gdprConsent: false };
+    } catch { return defaults; }
+  });
+  useEffect(() => {
+    try {
+      const { customerEmail, gdprConsent, ...draft } = state;
+      sessionStorage.setItem(storageKey, JSON.stringify(draft));
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  }, [state]);
 
   // Actions
   const setVehicle = useCallback((vehicleId) => {
