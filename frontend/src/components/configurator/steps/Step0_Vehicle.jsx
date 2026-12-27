@@ -15,7 +15,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
         Seleziona il Veicolo
       </h2>
       <p className="text-[#AAA] text-sm">
-        Scegli la categoria; i modelli e gli asset reali verranno associati al catalogo.
+        Scegli la categoria del tuo veicolo.
       </p>
     </div>
 
@@ -38,7 +38,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
             key={vehicle.id}
             type="button"
             onClick={() => onSelect(vehicle.id)}
-            className={`relative z-10 grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-3 md:block w-full rounded-xl border-2 p-2 text-left transition-all duration-300 md:p-2 lg:p-3 drop-shadow-2xl hover:brightness-110 ${position} ${isSelected ? 'md:z-30 md:scale-[1.04]' : ''} ${
+            className={`relative z-10 grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 md:block w-full rounded-xl border-2 p-2 text-left transition-all duration-300 md:p-2 lg:p-3 drop-shadow-2xl hover:brightness-110 ${position} ${isSelected ? 'md:z-30 md:scale-[1.04]' : ''} ${
               isSelected
                 ? 'bg-[#E0B840]/10 border-[#E0B840] shadow-[0_0_28px_rgba(224,184,64,0.28)]'
                 : 'border-transparent bg-transparent hover:border-[#E0B840]/30'
@@ -50,8 +50,8 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
             }`}>
               {vehicle.badge}
             </span>
-            <div className="row-span-2 md:mb-2 flex h-12 items-center justify-center rounded-lg bg-[#0D0D1A]/35 md:h-32 lg:h-36">
-              <img src={vehicle.home} alt={vehicle.name} className="w-full h-full object-contain" />
+            <div className="row-span-2 md:mb-2 flex h-[clamp(56px,8.5dvh,76px)] items-center justify-center rounded-lg bg-[#0D0D1A]/35 md:h-32 lg:h-36">
+              <img src={vehicle.id === "city_car" ? "/assets/vehicles/city-car/base/colors/Hatchback bianco.png" : vehicle.home} alt={vehicle.name} className={`w-full h-full object-contain ${["city_car","station_wagon","van"].includes(vehicle.id) ? "-scale-x-100" : ""}`} />
             </div>
             <div className={`font-semibold ${isSelected ? 'text-white' : 'text-[#AAA]'}`}>{vehicle.name}</div>
             <div className="text-xs text-[#999]">{vehicle.description}</div>
