@@ -37,10 +37,15 @@ export const VehiclePreview = ({
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={CITY_CAR_VIEW_BOX[view].join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
-          <g clipPath={`url(#${clipId})`}>
+          <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
           <image href={viewAsset} {...frame} />
           {overlays.map((layer, index) => {
-            if (typeof layer === 'string') return <image key={layer} href={layer} {...frame} />;
+            if (typeof layer === 'string') {
+              // Original tint PNGs encode transmission as grayscale, with opaque interiors.
+              // Multiply preserves underlying optical details and uses the original PNG alpha at edges.
+              const isTint = /\/tint\/(vetri|fari)\//.test(layer);
+              return <image key={layer} href={layer} {...frame} style={isTint ? { mixBlendMode: 'multiply' } : undefined} />;
+            }
             const maskId = `${idPrefix}-mask-${index}`;
             const filterId = `${idPrefix}-film-${index}`;
             return (
