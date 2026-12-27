@@ -24,6 +24,8 @@ export const Personalize = ({
 }) => {
   const [finishFilter, setFinishFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [compare, setCompare] = useState(false);
   const [uploadedPhoto, setUploadedPhoto] = useState(null);
   const [modifiedPhoto, setModifiedPhoto] = useState(null); // predisposto per il futuro flusso AI
   const photoInputRef = useRef(null);
@@ -53,6 +55,10 @@ export const Personalize = ({
     return matchesView && matchesFinish && (!query || `${variant.label} ${variant.code}`.toLowerCase().includes(query));
   }), [variants, finishFilter, search, view]);
 
+  useEffect(() => { setPage(0); }, [currentZone, finishFilter, search, view]);
+  const pageSize = 8;
+  const pageCount = Math.max(1, Math.ceil(visibleVariants.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
   const overlays = cityCar ? getCityCarWrapOverlays(zoneSelections, view) : [];
 
   useEffect(() => () => {
@@ -163,10 +169,10 @@ export const Personalize = ({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
     >
       <section className="order-1 min-w-0 overflow-hidden rounded-2xl border border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
-        <div className="relative aspect-[4/3] min-h-[360px] lg:aspect-[16/10] lg:min-h-[470px]">
+        <div className="relative aspect-[16/10] w-full min-w-0 overflow-hidden">
           {uploadedPhoto ? (
             <div className="relative h-full w-full bg-white">
               {modifiedPhoto ? (
@@ -178,10 +184,10 @@ export const Personalize = ({
               {!modifiedPhoto && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1.5 text-center text-xs text-white">Anteprima foto · personalizzazione AI non ancora attiva</div>}
             </div>
           ) : (
-            <BeforeAfterSlider before={beforePreview} after={afterPreview} enabled={overlays.length > 0} />
+            compare && overlays.length > 0 ? <BeforeAfterSlider before={beforePreview} after={afterPreview} /> : afterPreview
           )}
         </div>
-        <div className="flex items-center justify-between border-t border-[#E6E6E6] bg-white px-4 py-3 text-sm text-[#333]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E6E6] bg-white px-4 py-3 text-sm text-[#333]">
           <div className="flex gap-2">
             {['front', 'rear'].map((candidate) => (
               <button
@@ -203,6 +209,7 @@ export const Personalize = ({
           <button type="button" onClick={() => photoInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#D0A92E] px-3 py-2 text-xs font-semibold text-[#8A6A00] transition hover:bg-[#E0B840]/15">
             <ImagePlus className="h-4 w-4" /> Carica la tua foto
           </button>
+          {!uploadedPhoto && overlays.length > 0 && <button type="button" onClick={() => setCompare(value => !value)} className="rounded-lg border px-3 py-2 text-xs text-[#555]">{compare ? 'Chiudi confronto' : 'Prima / Dopo'}</button>}
           {uploadedPhoto && <button type="button" onClick={clearUploadedPhoto} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs text-[#666] hover:bg-[#F3F3F3]"><X className="h-4 w-4" /> Torna al configuratore 2D</button>}
         </div>
       </section>
@@ -299,16 +306,17 @@ export const Personalize = ({
 
         <div className="mb-5 max-h-64 overflow-y-auto rounded-xl border border-[#2A2A3E] bg-[#1A1A2E] p-3">
           <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
-            {visibleVariants.map((variant) => {
+            {visibleVariants.slice(safePage * pageSize, (safePage + 1) * pageSize).map((variant) => {
               const isSelected = selectedVariant?.id === variant.id;
               return (
                 <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} title={`Codice ${variant.code}`} className={`group flex flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
-                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><img src={variant.views[view] || variant.views.front || variant.views.rear} alt="" className="h-full w-full object-contain" /></span>
+                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><img loading="lazy" decoding="async" src={variant.views[view] || variant.views.front || variant.views.rear} alt="" className="h-full w-full object-contain" /></span>
                   <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.code}</span>
                 </button>
               );
             })}
           </div>
+          {pageCount > 1 && <div className="mt-3 flex items-center justify-between gap-2 text-xs text-white"><button type="button" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} className="rounded border px-2 py-2 disabled:opacity-40">Indietro</button><span>{safePage + 1} / {pageCount}</span><button type="button" disabled={safePage + 1 >= pageCount} onClick={() => setPage(safePage + 1)} className="rounded border px-2 py-2 disabled:opacity-40">Altri colori</button></div>}
           {visibleVariants.length === 0 && <p className="py-4 text-center text-xs text-[#777]">Nessuna variante reale corrisponde ai filtri selezionati.</p>}
         </div>
 
