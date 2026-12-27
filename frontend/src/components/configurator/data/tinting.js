@@ -6,6 +6,7 @@ export const TINTING_VETRI = [
 ];
 
 export const TINTING_FARI = [
-  { id: 'fp1', label: 'Tono Medio', description: 'Effetto fumé leggero', price: 60 },
-  { id: 'fp2', label: 'Tono Scuro', description: 'Effetto fumé intenso', price: 80 }
+  { id: 'fp2', assetCode: 25, label: '25', description: 'Variante originale 25', price: 80 },
+  { id: 'fp3', assetCode: 35, label: '35', description: 'Variante originale 35 · prezzo provvisorio', price: 70 },
+  { id: 'fp1', assetCode: 50, label: '50', description: 'Variante originale 50', price: 60 }
 ];
