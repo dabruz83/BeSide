@@ -66,10 +66,10 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
     </div>
     {commercial && <section className="space-y-3">
       <h3 className="text-white font-semibold">Tipologia commerciale</h3>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-2 md:grid-cols-3">
         {COMMERCIAL_IDS.map(id=>{ const item=VEHICLE_CATEGORIES.find(v=>v.id===id); return <button key={id} type="button" onClick={()=>onSelect(id)} aria-pressed={selectedVehicle===id}
-          className={`rounded-xl border p-3 text-left transition hover:border-[#E0B840] ${selectedVehicle===id?'border-[#E0B840]':'border-[#2A2A3E]'}`}>
-          <img src={item.home} alt={item.label} className="mb-2 aspect-[16/10] w-full rounded-lg bg-white object-contain" />
+          className={`grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 rounded-xl border p-2 text-left transition hover:border-[#E0B840] ${selectedVehicle===id?'border-[#E0B840]':'border-[#2A2A3E]'}`}>
+          <img src={item.home} alt={item.label} className="row-span-2 h-[70px] w-full rounded-lg bg-white object-contain" />
           <span className="font-semibold text-white">{item.label}</span><p className="text-xs text-[#AAA]">{item.description}</p>
         </button>; })}
       </div>
