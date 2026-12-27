@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { API } from '@/App';
 import { VEHICLES } from './data/vehicles';
@@ -40,8 +40,20 @@ export const WrapConfigurator = () => {
   const previewAssets = selectedVehicleAssets
     ? { ...selectedVehicleAssets, ...(selectedBaseAsset?.front ? { front: selectedBaseAsset.front } : {}), ...(selectedBaseAsset?.rear ? { rear: selectedBaseAsset.rear } : {}) }
     : null;
-  const [previewView, setPreviewView] = useState('rear');
+  const [previewView, setPreviewView] = useState('front');
   const [showPreview, setShowPreview] = useState(true);
+
+  const mainRef = useRef(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    mainRef.current?.scrollIntoView({ block: 'start' });
+  }, [state.step]);
+  const handleVehicleSelect = (vehicleId) => {
+    setPreviewView('front');
+    setShowPreview(true);
+    actions.setVehicle(vehicleId);
+    actions.nextStep();
+  };
 
   // Handle step navigation
   const handleNext = () => {
@@ -92,12 +104,13 @@ export const WrapConfigurator = () => {
         return (
           <Step0_Vehicle
             selectedVehicle={state.vehicle}
-            onSelect={actions.setVehicle}
+            onSelect={handleVehicleSelect}
           />
         );
       case 1:
         return (
           <Step1_BaseColor
+            vehicle={state.vehicle}
             selectedColor={state.baseColor}
             onSelect={actions.setBaseColor}
           />
@@ -188,12 +201,12 @@ export const WrapConfigurator = () => {
       </header>
 
       {/* Main content */}
-      <main className="max-w-7xl mx-auto px-4 py-6">
+      <main ref={mainRef} className="max-w-7xl mx-auto px-4 py-6 scroll-mt-36">
         <div className={isVehicleSelection ? '' : isPersonalizeStep ? '' : isBaseColorStep
           ? 'grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]'
           : 'flex flex-col gap-6 lg:flex-row'}>
           {/* Preview section - Left side on desktop, top on mobile */}
-          {!isVehicleSelection && !isPersonalizeStep && <div className={isBaseColorStep ? 'w-full lg:col-span-1' : 'lg:w-1/2 lg:sticky lg:top-40 lg:self-start'}>
+          {!isVehicleSelection && !isPersonalizeStep && <div className={isBaseColorStep ? 'w-full min-w-0 lg:col-span-1' : 'lg:w-1/2 lg:sticky lg:top-40 lg:self-start'}>
             {/* Mobile toggle */}
             <div className="lg:hidden flex items-center justify-between mb-3">
               <span className="text-sm text-[#AAA]">Anteprima</span>
@@ -218,7 +231,7 @@ export const WrapConfigurator = () => {
                 >
                   {/* Preview container */}
                   <div className={`relative flex items-center justify-center ${isBaseColorStep
-                    ? 'aspect-[4/3] min-h-[360px] p-2 lg:aspect-[16/10] lg:min-h-[470px] lg:p-3'
+                    ? 'aspect-[16/10] w-full min-w-0 p-2 lg:p-3'
                     : 'aspect-[16/10] p-4'}`}>
                     <VehiclePreview
                       vehicleType={state.vehicle || 'seg_c'}
@@ -277,7 +290,7 @@ export const WrapConfigurator = () => {
             </div>
 
             {/* Navigation buttons */}
-            {state.step < 5 && (
+            {state.step > 0 && state.step < 5 && (
               <div className="flex items-center justify-between mt-6 gap-4">
                 <motion.button
                   onClick={handlePrev}

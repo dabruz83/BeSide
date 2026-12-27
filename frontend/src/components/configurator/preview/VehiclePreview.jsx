@@ -33,8 +33,8 @@ export const VehiclePreview = ({
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
-      <div className="relative h-full w-full overflow-hidden bg-white">
-        <svg className="block h-full w-full overflow-hidden" viewBox={CITY_CAR_VIEW_BOX[view].join(' ')}
+      <div className="absolute inset-0 min-w-0 overflow-hidden bg-white">
+        <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={CITY_CAR_VIEW_BOX[view].join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`}>

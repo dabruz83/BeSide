@@ -2,7 +2,8 @@ import { motion } from 'framer-motion';
 import { BASE_COLORS } from '../data/colors';
 import { ColorSwatch } from '../ui/ColorSwatch';
 
-export const Step1_BaseColor = ({ selectedColor, onSelect }) => {
+export const Step1_BaseColor = ({ vehicle, selectedColor, onSelect }) => {
+  const colors = vehicle === 'city_car' ? BASE_COLORS.filter(c => c.id !== 'grigio_scuro').map(c => c.id === 'grigio_chiaro' ? { ...c, id: 'grigio', label: 'Grigio' } : c) : BASE_COLORS;
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -21,7 +22,7 @@ export const Step1_BaseColor = ({ selectedColor, onSelect }) => {
 
       <div className="rounded-xl border border-[#2A2A3E] bg-[#1A1A2E] p-4 lg:p-5">
         <div className="grid grid-cols-3 justify-items-center gap-x-3 gap-y-4 lg:grid-cols-2 lg:gap-x-5 lg:gap-y-5">
-          {BASE_COLORS.map((color) => (
+          {colors.map((color) => (
             <ColorSwatch
               key={color.id}
               color={color}
