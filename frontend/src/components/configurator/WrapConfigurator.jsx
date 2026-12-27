@@ -122,6 +122,9 @@ export const WrapConfigurator = () => {
           view={previewView}
           assets={previewAssets}
           zoneSelections={state.zoneSelections}
+          tinting={state.tinting}
+          onSelectVetri={actions.setTintingVetri}
+          onSelectFari={actions.setTintingFari}
           activeZone="specchietti"
           selectedFilm={state.film}
           selectedColor={state.filmColor}
