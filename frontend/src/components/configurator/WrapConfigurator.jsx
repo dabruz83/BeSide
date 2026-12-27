@@ -131,6 +131,7 @@ export const WrapConfigurator = () => {
           onColorChange={actions.setZoneSelection}
           onResetZone={actions.resetZone}
           onResetAll={actions.resetCustomization}
+          price={price}
           photoAiEndpoint={`${API}/configurator/photo-ai/preview`}
         />;
       case 3:
@@ -169,7 +170,17 @@ export const WrapConfigurator = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D0D1A]">
+    <div className={`min-h-screen bg-[#0D0D1A] ${isPersonalizeStep ? "wrap-personalize" : ""}`}>
+      <style>{`
+        .wrap-personalize { --wrap-preview-top: 0px; }
+        .wrap-personalize > header { position: relative; }
+        @media (orientation: landscape) and (max-height: 600px) {
+          .wrap-personalize > header { display: none; }
+          .wrap-personalize main { padding-top: 4px; }
+          .wrap-personalize .wrap-layout { grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); align-items: start; }
+          .wrap-personalize .wrap-preview-image { height: calc(100dvh - 100px); max-height: none; aspect-ratio: auto; }
+        }
+      `}</style>
       {/* Header */}
       <header className="sticky top-0 z-50 bg-[#0D0D1A]/95 backdrop-blur-sm border-b border-[#2A2A3E]">
         <div className="max-w-7xl mx-auto px-4 py-3">
