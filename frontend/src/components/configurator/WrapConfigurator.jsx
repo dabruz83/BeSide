@@ -40,7 +40,8 @@ export const WrapConfigurator = () => {
   const previewAssets = selectedVehicleAssets
     ? { ...selectedVehicleAssets, ...(selectedBaseAsset?.front ? { front: selectedBaseAsset.front } : {}), ...(selectedBaseAsset?.rear ? { rear: selectedBaseAsset.rear } : {}) }
     : null;
-  const [previewView, setPreviewView] = useState('front');
+  const [previewView, setPreviewView] = useState(() => { try { return sessionStorage.getItem('beside:wrap-view') === 'rear' ? 'rear' : 'front'; } catch { return 'front'; } });
+  useEffect(() => { try { sessionStorage.setItem('beside:wrap-view', previewView); } catch {} }, [previewView]);
   const [showPreview, setShowPreview] = useState(true);
 
   const mainRef = useRef(null);
@@ -112,7 +113,7 @@ export const WrapConfigurator = () => {
           <Step1_BaseColor
             vehicle={state.vehicle}
             selectedColor={state.baseColor}
-            onSelect={actions.setBaseColor}
+            onSelect={(color) => { actions.setBaseColor(color); setPreviewView('front'); actions.nextStep(); }}
           />
         );
       case 2:
@@ -201,7 +202,7 @@ export const WrapConfigurator = () => {
       </header>
 
       {/* Main content */}
-      <main ref={mainRef} className="max-w-7xl mx-auto px-4 py-6 scroll-mt-36">
+      <main ref={mainRef} className="max-w-7xl mx-auto px-2 sm:px-4 py-3 scroll-mt-36">
         <div className={isVehicleSelection ? '' : isPersonalizeStep ? '' : isBaseColorStep
           ? 'grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]'
           : 'flex flex-col gap-6 lg:flex-row'}>
@@ -273,7 +274,7 @@ export const WrapConfigurator = () => {
 
           {/* Configuration panel - Right side on desktop, bottom on mobile */}
           <div className={isVehicleSelection || isPersonalizeStep ? 'w-full' : isBaseColorStep ? 'w-full lg:col-span-1 lg:flex lg:flex-col' : 'lg:w-1/2'}>
-            <div style={isBaseColorStep ? { width: '100%' } : undefined} className={`w-full rounded-2xl border p-6 ${isBaseColorStep
+            <div style={isBaseColorStep ? { width: '100%' } : undefined} className={`w-full rounded-2xl border ${isPersonalizeStep ? 'p-0 border-transparent' : 'p-6'} ${isBaseColorStep
               ? 'border-[#2A2A3E] bg-[#13131F] lg:mt-auto'
               : 'border-[#1A1A2E] bg-[#13131F]'}`}>
               <AnimatePresence mode="wait">
@@ -312,6 +313,7 @@ export const WrapConfigurator = () => {
 
                 <motion.button
                   onClick={handleNext}
+                  hidden={isBaseColorStep}
                   disabled={!canProceed[state.step]}
                   className={`
                     flex items-center gap-2 px-8 py-3 rounded-xl font-semibold
