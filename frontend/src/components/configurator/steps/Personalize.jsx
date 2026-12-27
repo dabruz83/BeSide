@@ -21,11 +21,32 @@ export const Personalize = ({
   onResetZone,
   onResetAll,
   photoAiEndpoint,
+  price,
 }) => {
   const [finishFilter, setFinishFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(true);
   const carouselRef = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({x:0,y:0});
+  const gesture = useRef(null);
+  const resetZoom = () => { setZoom(1); setPan({x:0,y:0}); };
+  useEffect(() => { resetZoom(); }, [view]);
+  const distance = (touches) => Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+  const touchStart = (e) => {
+    if(e.touches.length===2) gesture.current={distance:distance(e.touches),zoom};
+    else if(e.touches.length===1) gesture.current={x:e.touches[0].clientX,y:e.touches[0].clientY,pan};
+  };
+  const touchMove = (e) => {
+    const g=gesture.current;
+    if(!g) return;
+    if(e.touches.length===2 && g.distance) setZoom(Math.max(1,Math.min(3,g.zoom*distance(e.touches)/g.distance)));
+    else if(e.touches.length===1 && g.pan && zoom>1) {
+      const limitX=e.currentTarget.clientWidth*(zoom-1)/2;
+      const limitY=e.currentTarget.clientHeight*(zoom-1)/2;
+      setPan({x:Math.max(-limitX,Math.min(limitX,g.pan.x+e.touches[0].clientX-g.x)),y:Math.max(-limitY,Math.min(limitY,g.pan.y+e.touches[0].clientY-g.y))});
+    }
+  };
   const [compare, setCompare] = useState(false);
   const [uploadedPhoto, setUploadedPhoto] = useState(null);
   const [modifiedPhoto, setModifiedPhoto] = useState(null); // predisposto per il futuro flusso AI
@@ -167,10 +188,10 @@ export const Personalize = ({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
+      className="wrap-layout grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
     >
-      <section className="order-1 sticky top-28 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
-        <div className={`relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[16/10] max-h-[34dvh] lg:max-h-none" : "aspect-[16/10]"}`}>
+      <section className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
+        <div className={`wrap-preview-image relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[16/9] lg:aspect-[16/10]" : "aspect-[16/10]"}`}>
           {uploadedPhoto ? (
             <div className="relative h-full w-full bg-white">
               {modifiedPhoto ? (
@@ -182,10 +203,10 @@ export const Personalize = ({
               {!modifiedPhoto && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1.5 text-center text-xs text-white">Anteprima foto · personalizzazione AI non ancora attiva</div>}
             </div>
           ) : (
-            compare && overlays.length > 0 ? <BeforeAfterSlider before={beforePreview} after={afterPreview} /> : afterPreview
+            compare && overlays.length > 0 ? <BeforeAfterSlider before={beforePreview} after={afterPreview} /> : <div className="absolute inset-0 overflow-hidden" style={{touchAction: 'none'}} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={() => {gesture.current=null; if(zoom<=1) resetZoom();}} onDoubleClick={() => { if(zoom>1) resetZoom(); else setZoom(2); }}><div className="absolute inset-0" style={{transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom*1.12})`}}>{afterPreview}</div></div>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E6E6] bg-white px-4 py-3 text-sm text-[#333]">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-2 text-xs text-[#333]">
           <div className="flex gap-2">
             {['front', 'rear'].map((candidate) => (
               <button
@@ -202,7 +223,9 @@ export const Personalize = ({
             <RotateCcw className="h-4 w-4" /> Ripristina
           </button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E6E6] bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-1.5">
+          {!uploadedPhoto && !compare && <button type="button" onClick={() => zoom>1 ? resetZoom() : setZoom(2)} className="rounded border px-2 py-1 text-xs text-[#333]">{zoom>1 ? "1×" : "Zoom 2×"}</button>}
+          <span className="text-xs font-semibold text-[#333]">{price} €</span>
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
           <button type="button" onClick={() => photoInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#D0A92E] px-3 py-2 text-xs font-semibold text-[#8A6A00] transition hover:bg-[#E0B840]/15">
             <ImagePlus className="h-4 w-4" /> Carica la tua foto
@@ -304,7 +327,7 @@ export const Personalize = ({
         <label className="mb-3 block text-xs text-[#AAA]">
           Finitura
           <div className="mt-1 flex flex-wrap gap-2">
-            {['all', ...new Set(variants.map(v => v.finish))].map(f => <button key={f} type="button" onClick={() => setFinishFilter(f)} className={`rounded-lg border px-3 py-2 text-xs ${finishFilter === f ? 'bg-[#E0B840] text-[#0D0D1A]' : 'border-[#444] text-white'}`}>{f === 'all' ? 'Tutte' : FILM_LIST.find(film => film.id === f)?.label || f}</button>)}
+            {['all', 'lucida', 'opaca', 'metallizzata', 'satinata', 'perlescente'].map(f => <button key={f} type="button" disabled={f !== 'all' && !variants.some(v => v.finish === f)} onClick={() => setFinishFilter(f)} className={`rounded-lg border px-3 py-2 text-xs disabled:opacity-40 ${finishFilter === f ? 'bg-[#E0B840] text-[#0D0D1A]' : 'border-[#444] text-white'}`}>{f === 'all' ? 'Tutte' : FILM_LIST.find(film => film.id === f)?.label || f}</button>)}
           </div>
         </label>
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cerca nome o codice colore" className="mb-4 w-full rounded-lg border border-[#2A2A3E] bg-[#1A1A2E] px-3 py-2 text-sm text-white placeholder:text-[#666] outline-none focus:border-[#E0B840]" />
