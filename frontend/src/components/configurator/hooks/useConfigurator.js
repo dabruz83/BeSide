@@ -86,7 +86,7 @@ function configuratorReducer(state, action) {
     }
 
     case ACTIONS.RESET_CUSTOMIZATION:
-      return { ...state, zoneSelections: {}, zones: [], film: null, filmColor: null };
+      return { ...state, zoneSelections: {}, zones: [], film: null, filmColor: null, tinting: { vetri: null, fari: null } };
     
     case ACTIONS.SET_TINTING_VETRI:
       return { ...state, tinting: { ...state.tinting, vetri: action.payload } };
@@ -237,7 +237,7 @@ export function useConfigurator() {
   const canProceed = useMemo(() => ({
     0: state.vehicle !== null,
     1: state.baseColor !== null,
-    2: Object.keys(state.zoneSelections).length > 0,
+    2: Object.keys(state.zoneSelections).length > 0 || Boolean(state.tinting?.vetri || state.tinting?.fari),
     3: true, // Extra opzionale
     4: state.booking.date !== null && state.booking.time !== null,
     5: state.gdprConsent
