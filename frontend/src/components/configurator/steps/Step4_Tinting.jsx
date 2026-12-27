@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
-import { formatPrice } from '../utils/priceCalculator';
 import { SkipForward } from 'lucide-react';
 
 export const Step4_Tinting = ({ 
@@ -49,7 +48,6 @@ export const Step4_Tinting = ({
           <TintingOption
             label="Nessuno"
             description="Mantieni i vetri originali"
-            price={0}
             isSelected={selectedVetri === null}
             onClick={() => onSelectVetri(null)}
           />
@@ -59,7 +57,6 @@ export const Step4_Tinting = ({
               key={option.id}
               label={option.label}
               description={option.description}
-              price={option.price}
               isSelected={selectedVetri === option.id}
               onClick={() => onSelectVetri(option.id)}
             />
@@ -77,7 +74,6 @@ export const Step4_Tinting = ({
           <TintingOption
             label="Nessuno"
             description="Mantieni i fari originali"
-            price={0}
             isSelected={selectedFari === null}
             onClick={() => onSelectFari(null)}
           />
@@ -87,7 +83,6 @@ export const Step4_Tinting = ({
               key={option.id}
               label={option.label}
               description={option.description}
-              price={option.price}
               isSelected={selectedFari === option.id}
               onClick={() => onSelectFari(option.id)}
             />
@@ -99,7 +94,7 @@ export const Step4_Tinting = ({
 };
 
 // Helper component for tinting options
-const TintingOption = ({ label, description, price, isSelected, onClick }) => (
+const TintingOption = ({ label, description, isSelected, onClick }) => (
   <motion.button
     onClick={onClick}
     className={`
@@ -133,11 +128,7 @@ const TintingOption = ({ label, description, price, isSelected, onClick }) => (
       </div>
     </div>
     
-    {price > 0 && (
-      <span className={`text-sm font-semibold ${isSelected ? 'text-[#E0B840]' : 'text-[#666]'}`}>
-        +{formatPrice(price)}
-      </span>
-    )}
+
   </motion.button>
 );
 

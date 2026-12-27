@@ -1,5 +1,6 @@
 import { useReducer, useCallback, useMemo, useEffect } from 'react';
-import { calculatePrice } from '../utils/priceCalculator';
+import { isCommercial } from '../data/commercialAssets';
+import { VEHICLES } from '../data/vehicles';
 
 // Stato iniziale del configuratore
 const initialState = {
@@ -11,6 +12,7 @@ const initialState = {
   filmColor: null,
   zones: [],
   zoneSelections: {},
+  priceChoices: {},
   tinting: {
     vetri: null,
     fari: null
@@ -32,6 +34,7 @@ const ACTIONS = {
   TOGGLE_ZONE: 'TOGGLE_ZONE',
   SET_ZONE_SELECTION: 'SET_ZONE_SELECTION',
   RESET_ZONE: 'RESET_ZONE',
+  SET_PRICE_CHOICE: 'SET_PRICE_CHOICE',
   RESET_CUSTOMIZATION: 'RESET_CUSTOMIZATION',
   SET_TINTING_VETRI: 'SET_TINTING_VETRI',
   SET_TINTING_FARI: 'SET_TINTING_FARI',
@@ -49,7 +52,7 @@ const ACTIONS = {
 function configuratorReducer(state, action) {
   switch (action.type) {
     case ACTIONS.SET_VEHICLE:
-      return state.vehicle === action.payload ? state : { ...initialState, vehicle: action.payload };
+      return state.vehicle === action.payload ? state : { ...initialState, vehicle: action.payload, baseColor: isCommercial(action.payload) ? {id:'bianco',label:'Bianco',hex:'#F2F2F1'} : null };
     
     case ACTIONS.SET_BASE_COLOR:
       return { ...state, baseColor: action.payload };
@@ -74,25 +77,29 @@ function configuratorReducer(state, action) {
     case ACTIONS.SET_ZONE_SELECTION:
       return {
         ...state,
+        priceChoices: state.zoneSelections[action.payload.zoneId]?.finish === action.payload.variant.finish ? state.priceChoices : {...state.priceChoices,[action.payload.zoneId]:''},
         zoneSelections: { ...state.zoneSelections, [action.payload.zoneId]: action.payload.variant },
         film: action.payload.variant.finish || state.film,
         zones: state.zones.includes(action.payload.zoneId) ? state.zones : [...state.zones, action.payload.zoneId],
       };
 
+    case ACTIONS.SET_PRICE_CHOICE:
+      return {...state,priceChoices:{...state.priceChoices,[action.payload.service]:action.payload.key}};
     case ACTIONS.RESET_ZONE: {
       const nextSelections = { ...state.zoneSelections };
       delete nextSelections[action.payload];
-      return { ...state, zoneSelections: nextSelections, zones: state.zones.filter((zone) => zone !== action.payload) };
+      const priceChoices={...state.priceChoices};delete priceChoices[action.payload];
+      return { ...state, priceChoices, zoneSelections: nextSelections, zones: state.zones.filter((zone) => zone !== action.payload) };
     }
 
     case ACTIONS.RESET_CUSTOMIZATION:
-      return { ...state, zoneSelections: {}, zones: [], film: null, filmColor: null, tinting: { vetri: null, fari: null } };
+      return { ...state, zoneSelections: {}, priceChoices: {}, zones: [], film: null, filmColor: null, tinting: { vetri: null, fari: null } };
     
     case ACTIONS.SET_TINTING_VETRI:
-      return { ...state, tinting: { ...state.tinting, vetri: action.payload } };
+      return { ...state, priceChoices:{...state.priceChoices,vetri:''}, tinting: { ...state.tinting, vetri: action.payload } };
     
     case ACTIONS.SET_TINTING_FARI:
-      return { ...state, tinting: { ...state.tinting, fari: action.payload } };
+      return { ...state, priceChoices:{...state.priceChoices,fari:''}, tinting: { ...state.tinting, fari: action.payload } };
     
     case ACTIONS.SET_BOOKING_DATE:
       return { ...state, booking: { ...state.booking, date: action.payload, time: null } };
@@ -138,7 +145,7 @@ export function useConfigurator() {
   const [state, dispatch] = useReducer(configuratorReducer, initialState, (defaults) => {
     try {
       const draft = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-      if (!draft || !draft.vehicle || !Number.isInteger(draft.step) || draft.step < 0 || draft.step > 5) return defaults;
+      if (!draft || !VEHICLES[draft.vehicle] || draft.vehicle==='van' || !Number.isInteger(draft.step) || draft.step < 0 || draft.step > 5) return defaults;
       return { ...defaults, ...draft, customerEmail: '', gdprConsent: false };
     } catch { return defaults; }
   });
@@ -154,6 +161,7 @@ export function useConfigurator() {
     dispatch({ type: ACTIONS.SET_VEHICLE, payload: vehicleId });
   }, []);
 
+  const setPriceChoice = useCallback((service,key)=>dispatch({type:ACTIONS.SET_PRICE_CHOICE,payload:{service,key}}),[]);
   const setBaseColor = useCallback((color) => {
     dispatch({ type: ACTIONS.SET_BASE_COLOR, payload: color });
   }, []);
@@ -222,20 +230,9 @@ export function useConfigurator() {
     dispatch({ type: ACTIONS.RESET });
   }, []);
 
-  // Computed price
-  const price = useMemo(() => {
-    return calculatePrice({
-      vehicle: state.vehicle,
-      film: state.film,
-      zones: state.zones,
-      zoneSelections: state.zoneSelections,
-      tinting: state.tinting
-    });
-  }, [state.vehicle, state.film, state.zones, state.zoneSelections, state.tinting]);
-
   // Can proceed validation per step
   const canProceed = useMemo(() => ({
-    0: state.vehicle !== null,
+    0: Boolean(VEHICLES[state.vehicle]) && state.vehicle !== 'van',
     1: state.baseColor !== null,
     2: Object.keys(state.zoneSelections).length > 0 || Boolean(state.tinting?.vetri || state.tinting?.fari),
     3: true, // Extra opzionale
@@ -245,11 +242,11 @@ export function useConfigurator() {
 
   return {
     state,
-    price,
     canProceed,
     actions: {
       setVehicle,
       setBaseColor,
+      setPriceChoice,
       setFilm,
       setFilmColor,
       toggleZone,

@@ -1,5 +1,7 @@
 // Zone wrappabili con prezzi base
 export const ZONES = {
+  full_wrap: {id:'full_wrap',label:'Full wrap'},
+  graphics: {id:'graphics',label:'Grafica personalizzata'},
   tetto: {
     id: 'tetto',
     label: 'Tetto',

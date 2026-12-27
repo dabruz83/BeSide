@@ -1,0 +1,59 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'src/components/configurator');
+const load=async file=>import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync(path.join(root,file),'utf8')).toString('base64'));
+const entry=(vehicle,service,finish,mode,min_cents,max_cents=null,manufacturer='3M',series='2080')=>({vehicle,service,finish,mode,min_cents,max_cents,manufacturer,series});
+const config=(vehicle='commercial_large',zones={full_wrap:{finish:'lucida',label:'Blu'}},choices={})=>({vehicle,zoneSelections:zones,priceChoices:choices,tinting:{}});
+test('all 30 base images and six masks exist, in two views for every commercial model',async()=>{
+ const m=await load('data/commercialAssets.js'); let count=0;
+ for(const id of m.COMMERCIAL_IDS)for(const view of ['front','rear']){
+  for(const color of m.COMMERCIAL_COLORS){
+   const b=fs.readFileSync(path.join(__dirname,'public',m.commercialImage(id,view,color.id)));
+   assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');count++;
+  }
+  const b=fs.readFileSync(path.join(__dirname,'public',m.commercialMask(id,view)));
+  assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(b.readUInt32BE(16),2048);assert.equal(b.readUInt32BE(20),1251);
+ }
+ assert.equal(count,30);
+});
+test('approved base and full wrap color remain independent; arbitrary color uses aligned white and mask',async()=>{
+ const m=await load('data/commercialAssets.js');
+ assert.match(m.commercialFinalAssets('commercial_flatbed','rosso',{full_wrap:{assetColor:'blu'}}).rear,/blu.webp$/);
+ assert.match(m.commercialBaseAssets('commercial_flatbed','rosso').rear,/rosso.webp$/);
+ const [layer]=m.commercialOverlays('commercial_flatbed','front',{full_wrap:{hex:'#1A2222'}});
+ assert.match(layer.mask,/front\/mask-carrozzeria.png$/);assert.match(layer.source,/front\/bianco.webp$/);
+ assert.deepEqual(m.commercialOverlays('commercial_flatbed','rear',{full_wrap:{assetColor:'blu'}}),[]);
+ assert.deepEqual(m.commercialOverlays('commercial_flatbed','rear',{full_wrap:{hex:'bad'}}),[]);
+ assert.equal(m.commercialColorMatrix('#000000').split(' ').length,20);
+});
+test('only explicit manufacturer/series/finish selections and exact vehicle price apply',async()=>{
+ const m=await load('utils/manualPricing.js');
+ const rows=[entry('commercial_large','Full wrap','Lucida','fixed',123456),entry('commercial_compact','Full wrap','Lucida','fixed',65432),entry('commercial_large','Full wrap','Opaca','fixed',98765)];
+ const x=config();assert.equal(m.calculateManualPrice(x,{entries:rows}).mode,'quote');
+ x.priceChoices.full_wrap=m.entryKey(rows[0]);const a=m.calculateManualPrice(x,{entries:rows});
+ assert.equal(a.mode,'fixed');assert.equal(a.min_cents,123456);
+ x.vehicle='commercial_compact';assert.equal(m.calculateManualPrice(x,{entries:rows}).min_cents,65432);
+ x.zoneSelections.full_wrap.finish='opaca';assert.equal(m.calculateManualPrice(x,{entries:rows}).mode,'quote');
+});
+test('fixed + range -> range; starting price -> lower bound; unknown -> quote',async()=>{
+ const m=await load('utils/manualPricing.js');
+ const a=entry('commercial_large','Full wrap','Lucida','fixed',150000);
+ const b=entry('commercial_large','Grafica','', 'range',10000,30000,'Custom','');
+ const x=config('commercial_large',{full_wrap:{finish:'lucida'},graphics:{}},{full_wrap:m.entryKey(a),graphics:m.entryKey(b)});
+ assert.deepEqual(Object.fromEntries(Object.entries(m.calculateManualPrice(x,{entries:[a,b]})).filter(([k])=>k!=='lines')),{mode:'range',min_cents:160000,max_cents:180000});
+ b.mode='from';b.max_cents=null;
+ assert.equal(m.calculateManualPrice(x,{entries:[a,b]}).mode,'from');
+ b.mode='quote';b.min_cents=null;assert.equal(m.calculateManualPrice(x,{entries:[a,b]}).mode,'quote');
+});
+test('city zones priced individually including tint; no surcharge or cross-tenant default',async()=>{
+ const m=await load('utils/manualPricing.js');
+ const rows=[entry('city','Cofano','Lucida','fixed',20000),entry('city','Tetto','Opaca','fixed',23000),entry('city','Oscuramento vetri','','fixed',15000,'Altro','VLT 15')];
+ const state={...config('city_car',{cofano:{finish:'lucida'},tetto:{finish:'opaca'}},{cofano:m.entryKey(rows[0]),tetto:m.entryKey(rows[1]),vetri:m.entryKey(rows[2])}),tinting:{vetri:'v15'}};
+ assert.equal(m.calculateManualPrice(state,{entries:rows}).min_cents,58000);
+ assert.equal(m.calculateManualPrice(state,{entries:[]}).mode,'quote');
+ assert.equal(m.calculateManualPrice(state,{entries:[...rows,rows[0]]}).mode,'quote');
+ assert.equal(m.formatEstimate({mode:'quote'}),'Su preventivo');
+});

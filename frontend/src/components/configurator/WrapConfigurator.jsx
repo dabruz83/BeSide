@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import axios from 'axios';
-import { API } from '@/App';
+import { API, useAuth } from '@/App';
 import { VEHICLES } from './data/vehicles';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, RotateCcw, Eye, EyeOff } from 'lucide-react';
@@ -19,9 +19,11 @@ import { VehiclePreview } from './preview/VehiclePreview';
 // Steps
 import { Step0_Vehicle } from './steps/Step0_Vehicle';
 import { Step1_BaseColor } from './steps/Step1_BaseColor';
-import { Step2_Film } from './steps/Step2_Film';
-import { Step3_Zones } from './steps/Step3_Zones';
 import { Personalize } from './steps/Personalize';
+import { CommercialPersonalize } from './steps/CommercialPersonalize';
+import { PriceSelectionPanel } from './ui/PriceSelectionPanel';
+import { isCommercial, commercialBaseAssets, commercialFinalAssets, commercialOverlays } from './data/commercialAssets';
+import { calculateManualPrice, formatEstimate, requestLines, VEHICLE_PRICE_IDS } from './utils/manualPricing';
 import { Step4_Tinting } from './steps/Step4_Tinting';
 import { Step5_Booking } from './steps/Step5_Booking';
 import { Step6_Summary } from './steps/Step6_Summary';
@@ -29,7 +31,19 @@ import { CITY_CAR_BASE_COLORS } from './data/cityCarInteractiveAssets';
 import { getCityCarWrapOverlays, getCityCarGlassOverlays } from './data/cityCarRenderAssets';
 
 export const WrapConfigurator = () => {
-  const { state, price, canProceed, actions } = useConfigurator();
+  const { state, canProceed, actions } = useConfigurator();
+  const {user}=useAuth();
+  const [priceList,setPriceList]=useState(null);
+  const [pricingLoading,setPricingLoading]=useState(true);
+  const [pricingError,setPricingError]=useState(false);
+  useEffect(()=>{
+    let active=true;setPriceList(null);setPricingLoading(true);setPricingError(false);
+    axios.get(API+'/wrap-pricing').then(r=>{if(active)setPriceList(r.data);}).catch(()=>{if(active)setPricingError(true);}).finally(()=>{if(active)setPricingLoading(false);});
+    return ()=>{active=false;};
+  },[user?.company_id]);
+  const estimate=useMemo(()=>calculateManualPrice(state,priceList),[state,priceList]);
+  const price=formatEstimate(estimate);
+  const commercial=isCommercial(state.vehicle);
   const isVehicleSelection = state.step === 0;
   const isBaseColorStep = state.step === 1;
   const isPersonalizeStep = state.step === 2;
@@ -37,7 +51,7 @@ export const WrapConfigurator = () => {
   const selectedBaseAsset = state.vehicle === 'city_car'
     ? CITY_CAR_BASE_COLORS.find((color) => color.id === state.baseColor?.id)
     : null;
-  const previewAssets = selectedVehicleAssets
+  const previewAssets = commercial ? commercialBaseAssets(state.vehicle,state.baseColor?.id) : selectedVehicleAssets
     ? { ...selectedVehicleAssets, ...(selectedBaseAsset?.front ? { front: selectedBaseAsset.front } : {}), ...(selectedBaseAsset?.rear ? { rear: selectedBaseAsset.rear } : {}) }
     : null;
   const [previewView, setPreviewView] = useState(() => { try { return sessionStorage.getItem('beside:wrap-view') === 'rear' ? 'rear' : 'front'; } catch { return 'front'; } });
@@ -73,29 +87,41 @@ export const WrapConfigurator = () => {
   };
 
   const [saving, setSaving] = useState(false);
-  const handlePay = async () => {
-    toast.info('Pagamento del configuratore non ancora attivo. Salva e invia il preventivo per proseguire.');
-  };
-
   const handleSendQuote = async () => {
-    if (saving) return;
+    if (saving || pricingLoading || !['owner','admin','member'].includes(user?.role)) return;
     if (!state.gdprConsent || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.customerEmail)) {
       toast.error('Inserisci una email valida e conferma il consenso.'); return;
     }
+    const lines=requestLines(state,priceList);
+    if(!lines.length){toast.error('Seleziona almeno una lavorazione.');return;}
     setSaving(true);
     try {
-      const { data } = await axios.post(`${API}/jobs`, {
-        client_name: state.customerEmail, client_email: state.customerEmail,
-        job_type: state.film?.includes('ppf') ? 'ppf_partial' : 'wrap_decorative',
-        vehicle_type: 'sedan', vehicle_info: VEHICLES[state.vehicle]?.label || state.vehicle,
-        quote_amount: price, hours_worked: 0, materials_cost: 0, is_quote: true,
-        notes: JSON.stringify({ configurazione: state, appuntamento: 'preferenza da confermare' }),
+      const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
+        base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
+        graphics_notes:state.zoneSelections.graphics?.notes||'',consent:true};
+      const {data:checked}=await axios.post(API+'/wrap-pricing/estimate',{vehicle:payload.vehicle,lines});
+      if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
+        const {data}=await axios.get(API+'/wrap-pricing');setPriceList(data);
+        toast.info('Il listino è cambiato. Controlla il nuovo totale prima di proseguire.');return;
+      }
+      if(checked.mode!=='fixed'){
+        await axios.post(API+'/wrap-pricing/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
+        toast.success('Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
+        return;
+      }
+      const {data}=await axios.post(`${API}/jobs`,{
+        client_name:state.customerEmail,client_email:state.customerEmail,
+        job_type:commercial?'wrap_commercial':state.film?.includes('ppf')?'ppf_partial':'wrap_decorative',
+        vehicle_type:commercial?'van':state.vehicle==='suv'?'suv':state.vehicle==='minibus'?'van':'sedan',
+        vehicle_info:VEHICLES[state.vehicle]?.label||state.vehicle,
+        quote_amount:checked.min_cents/100,hours_worked:0,materials_cost:0,is_quote:true,
+        notes:JSON.stringify({configurazione:payload,prezzo:{mode:checked.mode,min_cents:checked.min_cents},appuntamento:'preferenza da confermare'}),
       });
-      const sent = await axios.post(`${API}/jobs/${data.job_id}/send-quote`);
+      const sent=await axios.post(`${API}/jobs/${data.job_id}/send-quote`);
       toast.success(sent.data.message);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Errore nel salvataggio o invio. Verifica la pagina Lavori prima di riprovare.');
-    } finally { setSaving(false); }
+      toast.error(typeof error.response?.data?.detail==='string'?error.response.data.detail:'Salvataggio non riuscito. Verifica Lavori e richieste prima di riprovare.');
+    } finally {setSaving(false);}
   };
 
   // Render current step
@@ -117,7 +143,9 @@ export const WrapConfigurator = () => {
           />
         );
       case 2:
-        return <Personalize
+        return commercial ? <CommercialPersonalize vehicle={state.vehicle} assets={previewAssets} baseColor={state.baseColor?.id}
+          view={previewView} onViewChange={setPreviewView} selections={state.zoneSelections} onSelect={actions.setZoneSelection}
+          onReset={actions.resetZone} onResetAll={actions.resetCustomization} /> : <Personalize
           vehicle={state.vehicle}
           view={previewView}
           assets={previewAssets}
@@ -138,6 +166,7 @@ export const WrapConfigurator = () => {
           photoAiEndpoint={`${API}/configurator/photo-ai/preview`}
         />;
       case 3:
+        if(commercial)return <div className="space-y-2 text-white"><h2 className="text-xl font-semibold">Oscuramento</h2><p className="text-sm text-[#AAA]">Le maschere dedicate per i veicoli commerciali non sono ancora disponibili. Prosegui con la prenotazione.</p></div>;
         return (
           <Step4_Tinting
             selectedVetri={state.tinting.vetri}
@@ -163,7 +192,8 @@ export const WrapConfigurator = () => {
             price={price}
             onEmailChange={actions.setCustomerEmail}
             onGdprChange={actions.setGdprConsent}
-            onPay={handlePay}
+            estimate={estimate}
+            saving={saving || pricingLoading || !['owner','admin','member'].includes(user?.role)}
             onSendQuote={handleSendQuote}
           />
         );
@@ -199,7 +229,7 @@ export const WrapConfigurator = () => {
             </div>
 
             {/* Price tag */}
-            <PriceTag price={price} />
+            <PriceTag price={price} formatted />
           </div>
         </div>
 
@@ -254,8 +284,8 @@ export const WrapConfigurator = () => {
                       baseColor={state.baseColor?.hex || '#AAAAAA'}
                       filmColor={state.filmColor?.hex}
                       selectedZones={state.zones}
-                      assets={previewAssets}
-                      overlays={state.vehicle === 'city_car' && state.step > 1 ? [...getCityCarWrapOverlays(state.zoneSelections, previewView), ...getCityCarGlassOverlays(state.tinting, previewView)] : []}
+                      assets={commercial && state.step>1 ? commercialFinalAssets(state.vehicle,state.baseColor?.id,state.zoneSelections) : previewAssets}
+                      overlays={commercial && state.step>1 ? commercialOverlays(state.vehicle,previewView,state.zoneSelections) : state.vehicle === 'city_car' && state.step > 1 ? [...getCityCarWrapOverlays(state.zoneSelections, previewView), ...getCityCarGlassOverlays(state.tinting, previewView)] : []}
                       onZoneClick={state.step === 3 ? actions.toggleZone : undefined}
                       interactive={state.step === 3}
                     />
@@ -300,6 +330,7 @@ export const WrapConfigurator = () => {
                   transition={{ duration: 0.2 }}
                 >
                   {renderStep()}
+                  {state.step >= 2 && <PriceSelectionPanel state={state} priceList={priceList} estimate={estimate} onSelect={actions.setPriceChoice} loading={pricingLoading} error={pricingError}/>}
                 </motion.div>
               </AnimatePresence>
             </div>

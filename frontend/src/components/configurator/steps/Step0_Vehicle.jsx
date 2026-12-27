@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { COMMERCIAL_IDS, isCommercial } from '../data/commercialAssets';
 import { VEHICLE_CATEGORIES } from '../data/vehicles';
 
 const DISPLAY_ORDER = ['minibus', 'suv', 'city_car', 'station_wagon', 'van'];
 
 export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
- const [commercial,setCommercial]=useState(false);
+ const [commercial,setCommercial]=useState(isCommercial(selectedVehicle));
  return (
   <motion.div
     initial={{ opacity: 0, x: 20 }}
@@ -28,7 +29,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
       {DISPLAY_ORDER.map((vehicleId) => {
         const vehicle = VEHICLE_CATEGORIES.find((item) => item.id === vehicleId);
         if (!vehicle) return null;
-        const isSelected = selectedVehicle === vehicle.id;
+        const isSelected = selectedVehicle === vehicle.id || (vehicle.id === 'van' && isCommercial(selectedVehicle));
         const position = {
           minibus: 'md:translate-y-8 md:scale-[0.88]',
           suv: 'md:translate-y-3 md:scale-[0.96]',
@@ -40,7 +41,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
           <motion.button
             key={vehicle.id}
             type="button"
-            onClick={() => vehicle.id === 'van' ? setCommercial(v=>!v) : onSelect(vehicle.id)}
+            onClick={() => vehicle.id === 'van' ? setCommercial(v=>!v) : (setCommercial(false), onSelect(vehicle.id))}
             className={`relative z-10 grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 md:block w-full rounded-xl border-2 p-2 text-left transition-all duration-300 md:p-2 lg:p-3 drop-shadow-2xl hover:brightness-110 ${position} ${isSelected ? 'md:z-30 md:scale-[1.04]' : ''} ${
               isSelected
                 ? 'bg-[#E0B840]/10 border-[#E0B840] shadow-[0_0_28px_rgba(224,184,64,0.28)]'
@@ -63,7 +64,16 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
       })}
       </div>
     </div>
-    {commercial && <section className="space-y-2"><h3 className="text-white font-semibold">Tipologia commerciale</h3>{[['commercial_compact','Compatto'],['commercial_large','Furgonato'],['commercial_flatbed','Cassonato']].map(([id,label])=><button key={id} type="button" className="block w-full rounded-lg border border-[#2A2A3E] p-3 text-left text-white" disabled title="Anteprima grafica non ancora disponibile">{label} · anteprima in preparazione</button>)}</section>}
+    {commercial && <section className="space-y-3">
+      <h3 className="text-white font-semibold">Tipologia commerciale</h3>
+      <div className="grid gap-3 md:grid-cols-3">
+        {COMMERCIAL_IDS.map(id=>{ const item=VEHICLE_CATEGORIES.find(v=>v.id===id); return <button key={id} type="button" onClick={()=>onSelect(id)} aria-pressed={selectedVehicle===id}
+          className={`rounded-xl border p-3 text-left transition hover:border-[#E0B840] ${selectedVehicle===id?'border-[#E0B840]':'border-[#2A2A3E]'}`}>
+          <img src={item.home} alt={item.label} className="mb-2 aspect-[16/10] w-full rounded-lg bg-white object-contain" />
+          <span className="font-semibold text-white">{item.label}</span><p className="text-xs text-[#AAA]">{item.description}</p>
+        </button>; })}
+      </div>
+    </section>}
   </motion.div>
 ); };
 

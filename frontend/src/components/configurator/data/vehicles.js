@@ -1,3 +1,4 @@
+import { COMMERCIAL_IDS, COMMERCIAL_META, commercialBaseAssets } from './commercialAssets';
 import { VEHICLE_ASSETS } from './vehicleAssets';
 
 // Catalogo configuratore derivato dalla mappatura degli asset reali.
@@ -34,5 +35,10 @@ export const VEHICLES = Object.fromEntries(VEHICLE_ASSETS.map((asset) => {
   }];
 }));
 
+for (const id of COMMERCIAL_IDS) {
+  const info=COMMERCIAL_META[id];
+  const assets=commercialBaseAssets(id);
+  VEHICLES[id]={id,name:info.label,label:info.label,description:info.description,badge:'Commerciale',home:assets.thumbnail,assets,zones:['full_wrap','graphics'],models:[]};
+}
 export const VEHICLE_LIST = Object.values(VEHICLES);
 export const VEHICLE_CATEGORIES = VEHICLE_LIST;
