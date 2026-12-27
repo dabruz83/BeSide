@@ -232,7 +232,7 @@ export const Personalize = ({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-1.5">
           {!uploadedPhoto && !compare && <button type="button" onClick={() => zoom>1 ? resetZoom() : setZoom(2)} className="rounded border px-2 py-1 text-xs text-[#333]">{zoom>1 ? "1×" : "Zoom 2×"}</button>}
-          <span className="hidden landscape:inline text-xs font-semibold text-[#333]">{price} €</span>
+          <span className="hidden landscape:inline text-xs font-semibold text-[#333]">{price}</span>
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
           <button type="button" onClick={() => photoInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#D0A92E] px-3 py-2 text-xs font-semibold text-[#8A6A00] transition hover:bg-[#E0B840]/15">
             <ImagePlus className="h-4 w-4" /> Carica la tua foto
@@ -246,7 +246,7 @@ export const Personalize = ({
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="mb-2 flex w-full items-center justify-between text-left">
           <div>
             <h2 className="text-xl font-bold text-white" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>Personalizza</h2>
-            <p className="text-xs text-[#777]">Colori e pellicole · catalogo iniziale</p>
+            <p className="text-xs text-[#777]">Colori e pellicole · campioni iniziali</p>
           </div>
           <span className="text-sm text-[#E0B840]">{expanded ? "Nascondi ▾" : "Espandi ▴"}</span>
         </button>
@@ -341,7 +341,7 @@ export const Personalize = ({
             const shade = option.id === null ? '#DDDDDD' : ({5:'#111111',15:'#303030',20:'#484848',25:'#333333',35:'#555555',50:'#888888'}[option.assetCode || option.vlt] || '#777777');
             return <button key={option.id || 'none'} type="button" aria-pressed={selected} title={option.description || option.label} onClick={() => selectTint(option.id)} className={`flex min-w-0 flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs ${selected ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span className="h-9 w-9 rounded-full border border-white/30" style={{background:shade}}/><span>{option.vlt ? option.vlt+'%' : option.label}</span>{selected && <span className="text-[#E0B840]">✓</span>}</button>;
           })}
-          </div><p className="text-[10px] text-[#AAA]">Campioni indicativi · {currentZone === 'fari' ? 'codici asset originali; prezzo variante 35 provvisorio.' : 'resa effettiva visibile sul veicolo.'}</p>
+          </div><p className="text-[10px] text-[#AAA]">Campioni indicativi · {currentZone === 'fari' ? 'codici asset originali; prezzo da listino.' : 'resa effettiva visibile sul veicolo.'}</p>
         </div> : <>
         <label className="mb-3 block text-xs text-[#AAA]">
           Finitura

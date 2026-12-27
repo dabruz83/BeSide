@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
+import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
 import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, colorMatrixForHex } from '../data/cityCarRenderAssets';
 
 /**
@@ -27,14 +28,16 @@ export const VehiclePreview = ({
       </div>
     );
   }
-  if (vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) {
-    const { width, height } = CITY_CAR_CANVAS;
-    const [frameX, frameY, frameWidth, frameHeight] = CITY_CAR_VIEW_BOX[view];
+  if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || isCommercial(vehicleType)) {
+    const commercial = isCommercial(vehicleType);
+    const { width, height } = commercial ? COMMERCIAL_CANVAS : CITY_CAR_CANVAS;
+    const viewBox= commercial ? [0,0,width,height] : CITY_CAR_VIEW_BOX[view];
+    const [frameX, frameY, frameWidth, frameHeight] = viewBox;
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
       <div className="absolute inset-0 min-w-0 overflow-hidden bg-white">
-        <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={CITY_CAR_VIEW_BOX[view].join(' ')}
+        <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
@@ -55,7 +58,7 @@ export const VehiclePreview = ({
                     <image href={layer.mask} {...frame} />
                   </mask>
                   <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-                    <feColorMatrix type="matrix" values={colorMatrixForHex(layer.hex)} />
+                    <feColorMatrix type="matrix" values={commercial ? commercialColorMatrix(layer.hex) : colorMatrixForHex(layer.hex)} />
                   </filter>
                 </defs>
                 <image href={layer.source} {...frame} mask={`url(#${maskId})`} filter={`url(#${filterId})`} />

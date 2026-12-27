@@ -1,35 +1,28 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Car, Palette, Layers, MapPin, Sun, Calendar, 
-  Lock, Mail, CheckCircle, Send
+  Mail, CheckCircle, Send
 } from 'lucide-react';
 import { VEHICLES } from '../data/vehicles';
 import { FILMS } from '../data/films';
 import { ZONES } from '../data/zones';
 import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
-import { formatPrice } from '../utils/priceCalculator';
+
 
 export const Step6_Summary = ({ 
   state, 
   price, 
   onEmailChange,
   onGdprChange,
-  onPay,
+  estimate,
+  saving,
   onSendQuote
 }) => {
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const vehicle = VEHICLES[state.vehicle];
   const film = FILMS[state.film];
   const vetri = TINTING_VETRI.find(t => t.id === state.tinting.vetri);
   const fari = TINTING_FARI.find(t => t.id === state.tinting.fari);
-
-  const handlePay = async () => {
-    setIsProcessing(true);
-    await onPay();
-    setIsProcessing(false);
-  };
 
   return (
     <motion.div
@@ -43,7 +36,7 @@ export const Step6_Summary = ({
           Riepilogo Configurazione
         </h2>
         <p className="text-[#AAA] text-sm">
-          Verifica i dettagli e procedi al pagamento
+          Verifica i dettagli. L’appuntamento è una preferenza da confermare; nessun pagamento viene effettuato.
         </p>
       </div>
 
@@ -70,7 +63,7 @@ export const Step6_Summary = ({
           {/* Film */}
           {Object.keys(state.zoneSelections || {}).length > 0 ? Object.entries(state.zoneSelections).map(([zoneId, variant]) => (
             <SummaryRow key={zoneId} icon={<Layers className="w-4 h-4" />} label={ZONES[zoneId]?.label || zoneId}
-              value={`${variant.label || variant.code} · ${FILMS[variant.finish]?.label || variant.finish || 'Finitura non specificata'}`} colorHex={variant.hex} />
+              value={[variant.label || variant.code,FILMS[variant.finish]?.label || variant.finish].filter(Boolean).join(' · ')} colorHex={variant.hex} />
           )) : film && <SummaryRow icon={<Layers className="w-4 h-4" />} label="Pellicola" value={`${film.label} - ${state.filmColor?.label || ''}`} colorHex={state.filmColor?.hex} />}
 
           {/* Zones */}
@@ -112,7 +105,7 @@ export const Step6_Summary = ({
               className="text-3xl font-bold text-[#E0B840]"
               style={{ fontFamily: 'Barlow Condensed, sans-serif' }}
             >
-              {formatPrice(price)}
+              {price}
             </span>
           </div>
         </div>
@@ -161,29 +154,10 @@ export const Step6_Summary = ({
 
       {/* Action buttons */}
       <div className="space-y-3">
-        {/* Pay button */}
-        <motion.button
-          onClick={handlePay}
-          disabled={!state.gdprConsent || !state.customerEmail || isProcessing}
-          className={`
-            w-full py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2
-            transition-all
-            ${state.gdprConsent && state.customerEmail
-              ? 'bg-[#E0B840] text-[#0D0D1A] hover:bg-[#F0CC50]' 
-              : 'bg-[#2A2A3E] text-[#555] cursor-not-allowed'
-            }
-          `}
-          whileHover={state.gdprConsent && state.customerEmail ? { scale: 1.02 } : {}}
-          whileTap={state.gdprConsent && state.customerEmail ? { scale: 0.98 } : {}}
-        >
-          <Lock className="w-5 h-5" />
-          {isProcessing ? 'Elaborazione...' : `Prenota e Paga ${formatPrice(price)}`}
-        </motion.button>
-
         {/* Send quote button */}
         <motion.button
           onClick={onSendQuote}
-          disabled={!state.customerEmail}
+          disabled={!state.customerEmail || !state.gdprConsent || saving || estimate?.mode==='none'}
           className="w-full py-3 rounded-xl border-2 border-[#2A2A3E] text-[#AAA] 
                      hover:border-[#E0B840]/50 hover:text-white transition-all
                      flex items-center justify-center gap-2"
@@ -191,7 +165,7 @@ export const Step6_Summary = ({
           whileTap={{ scale: 0.99 }}
         >
           <Send className="w-4 h-4" />
-          Ricevi preventivo via email
+          {saving?'Elaborazione…':estimate?.mode==='fixed'?'Salva e invia preventivo':'Richiedi preventivo'}
         </motion.button>
       </div>
     </motion.div>
