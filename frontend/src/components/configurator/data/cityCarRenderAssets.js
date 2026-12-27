@@ -21,7 +21,8 @@ const tint = (zone, level) => ({
 });
 // VLT (visible light transmission), not percentage of darkening.
 export const CITY_CAR_GLASS = { v5: tint('vetri', 5), v15: tint('vetri', 15), v20: tint('vetri', 20) };
-// Original headlamp variant names; no assumption about transmission or price.
+// Original rear lamp PNGs: front/rear identify camera perspective, not lamp location.
+// These and CITY_CAR_GLASS are composited directly with their original alpha, without recoloring.
 export const CITY_CAR_LIGHTS = Object.fromEntries([25, 35, 50].map(n => [n, tint('fari', n)]));
 const graphic = (id, views) => ({ id, views: Object.fromEntries(views.map(view => [view, `${root}/graphics/${id}/${view}.png`])) });
 export const CITY_CAR_GRAPHICS = [
