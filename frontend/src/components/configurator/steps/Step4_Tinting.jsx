@@ -69,7 +69,7 @@ export const Step4_Tinting = ({
 
       {/* Fari section */}
       <div className="bg-[#1A1A2E] rounded-xl p-5 border border-[#2A2A3E]">
-        <h3 className="text-sm font-semibold text-white mb-4">Oscuramento fari anteriori e posteriori</h3>
+        <h3 className="text-sm font-semibold text-white mb-4">Oscuramento fari posteriori</h3>
         <p className="mb-3 text-xs text-[#AAA]">Anteprima estetica; verificare conformità e omologazione prima dell’uso su strada.</p>
         
         <div className="space-y-2">
