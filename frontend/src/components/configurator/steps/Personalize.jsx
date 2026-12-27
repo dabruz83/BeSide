@@ -5,6 +5,7 @@ import { ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { FILM_LIST } from '../data/films';
 import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
+import { getCityCarWrapOverlays } from '../data/cityCarRenderAssets';
 import { VehiclePreview } from '../preview/VehiclePreview';
 import { BeforeAfterSlider } from '../preview/BeforeAfterSlider';
 import { PhotoMaskEditor } from '../preview/PhotoMaskEditor';
@@ -47,12 +48,12 @@ export const Personalize = ({
 
   const visibleVariants = useMemo(() => variants.filter((variant) => {
     const matchesFinish = finishFilter === 'all' || variant.finish === finishFilter;
-    const matchesView = Boolean(variant.views?.[view]);
+    const matchesView = Boolean(variant.views?.front || variant.views?.rear);
     const query = search.trim().toLowerCase();
     return matchesView && matchesFinish && (!query || `${variant.label} ${variant.code}`.toLowerCase().includes(query));
   }), [variants, finishFilter, search, view]);
 
-  const overlays = selectedVariant?.views?.[view] ? [selectedVariant.views[view]] : [];
+  const overlays = cityCar ? getCityCarWrapOverlays(zoneSelections, view) : [];
 
   useEffect(() => () => {
     if (uploadedPhoto?.url) URL.revokeObjectURL(uploadedPhoto.url);
@@ -177,7 +178,7 @@ export const Personalize = ({
               {!modifiedPhoto && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1.5 text-center text-xs text-white">Anteprima foto · personalizzazione AI non ancora attiva</div>}
             </div>
           ) : (
-            <BeforeAfterSlider before={beforePreview} after={afterPreview} enabled={Boolean(selectedVariant)} />
+            <BeforeAfterSlider before={beforePreview} after={afterPreview} enabled={overlays.length > 0} />
           )}
         </div>
         <div className="flex items-center justify-between border-t border-[#E6E6E6] bg-white px-4 py-3 text-sm text-[#333]">
@@ -210,7 +211,7 @@ export const Personalize = ({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>Personalizza</h2>
-            <p className="text-xs text-[#777]">Colori e pellicole</p>
+            <p className="text-xs text-[#777]">Colori e pellicole · catalogo iniziale</p>
           </div>
           <Sparkles className="h-5 w-5 text-[#E0B840]" />
         </div>
@@ -301,8 +302,8 @@ export const Personalize = ({
             {visibleVariants.map((variant) => {
               const isSelected = selectedVariant?.id === variant.id;
               return (
-                <button key={variant.id} type="button" onClick={() => onColorChange(variant)} title={`Codice ${variant.code}`} className={`group flex flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
-                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><img src={variant.views[view]} alt="" className="h-full w-full object-contain" /></span>
+                <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} title={`Codice ${variant.code}`} className={`group flex flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
+                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><img src={variant.views[view] || variant.views.front || variant.views.rear} alt="" className="h-full w-full object-contain" /></span>
                   <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.code}</span>
                 </button>
               );
@@ -315,7 +316,7 @@ export const Personalize = ({
 
       <div className="order-2 flex min-w-0 gap-2 overflow-x-auto rounded-xl border border-[#2A2A3E] bg-[#13131F] p-3 lg:order-3 lg:col-span-2">
         {zones.map((zone) => (
-          <button key={zone.id} type="button" onClick={() => setCurrentZone(zone.id)} className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-left text-sm ${currentZone === zone.id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}>
+          <button key={zone.id} type="button" onClick={() => { setCurrentZone(zone.id); if (!zone.variants.some(variant => variant.views?.[view])) onViewChange(view === 'front' ? 'rear' : 'front'); }} className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-left text-sm ${currentZone === zone.id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}>
             <span>{zone.label}</span>
             <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
           </button>
