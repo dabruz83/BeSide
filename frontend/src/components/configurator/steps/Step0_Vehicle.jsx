@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { VEHICLE_CATEGORIES } from '../data/vehicles';
 
 const DISPLAY_ORDER = ['minibus', 'suv', 'city_car', 'station_wagon', 'van'];
 
-export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
+export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
+ const [commercial,setCommercial]=useState(false);
+ return (
   <motion.div
     initial={{ opacity: 0, x: 20 }}
     animate={{ opacity: 1, x: 0 }}
@@ -37,7 +40,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
           <motion.button
             key={vehicle.id}
             type="button"
-            onClick={() => onSelect(vehicle.id)}
+            onClick={() => vehicle.id === 'van' ? setCommercial(v=>!v) : onSelect(vehicle.id)}
             className={`relative z-10 grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 md:block w-full rounded-xl border-2 p-2 text-left transition-all duration-300 md:p-2 lg:p-3 drop-shadow-2xl hover:brightness-110 ${position} ${isSelected ? 'md:z-30 md:scale-[1.04]' : ''} ${
               isSelected
                 ? 'bg-[#E0B840]/10 border-[#E0B840] shadow-[0_0_28px_rgba(224,184,64,0.28)]'
@@ -53,14 +56,15 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => (
             <div className="row-span-2 md:mb-2 flex h-[clamp(56px,8.5dvh,76px)] items-center justify-center rounded-lg bg-[#0D0D1A]/35 md:h-32 lg:h-36">
               <img src={vehicle.id === "city_car" ? "/assets/vehicles/city-car/base/colors/Hatchback bianco.png" : vehicle.home} alt={vehicle.name} className={`w-full h-full object-contain ${["city_car","station_wagon","van"].includes(vehicle.id) ? "-scale-x-100" : ""}`} />
             </div>
-            <div className={`font-semibold ${isSelected ? 'text-white' : 'text-[#AAA]'}`}>{vehicle.name}</div>
+            <div className={`font-semibold ${isSelected ? 'text-white' : 'text-[#AAA]'}`}>{vehicle.id === 'van' ? 'Veicoli commerciali' : vehicle.name}</div>
             <div className="text-xs text-[#999]">{vehicle.description}</div>
           </motion.button>
         );
       })}
       </div>
     </div>
+    {commercial && <section className="space-y-2"><h3 className="text-white font-semibold">Tipologia commerciale</h3>{[['commercial_compact','Compatto'],['commercial_large','Furgonato'],['commercial_flatbed','Cassonato']].map(([id,label])=><button key={id} type="button" className="block w-full rounded-lg border border-[#2A2A3E] p-3 text-left text-white" disabled title="Anteprima grafica non ancora disponibile">{label} · anteprima in preparazione</button>)}</section>}
   </motion.div>
-);
+); };
 
 export default Step0_Vehicle;
