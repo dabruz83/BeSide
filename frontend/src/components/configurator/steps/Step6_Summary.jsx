@@ -68,12 +68,10 @@ export const Step6_Summary = ({
           />
 
           {/* Film */}
-          <SummaryRow
-            icon={<Layers className="w-4 h-4" />}
-            label="Pellicola"
-            value={`${film?.label} - ${state.filmColor?.label}`}
-            colorHex={state.filmColor?.hex}
-          />
+          {Object.keys(state.zoneSelections || {}).length > 0 ? Object.entries(state.zoneSelections).map(([zoneId, variant]) => (
+            <SummaryRow key={zoneId} icon={<Layers className="w-4 h-4" />} label={ZONES[zoneId]?.label || zoneId}
+              value={`${variant.label || variant.code} · ${FILMS[variant.finish]?.label || variant.finish || 'Finitura non specificata'}`} colorHex={variant.hex} />
+          )) : film && <SummaryRow icon={<Layers className="w-4 h-4" />} label="Pellicola" value={`${film.label} - ${state.filmColor?.label || ''}`} colorHex={state.filmColor?.hex} />}
 
           {/* Zones */}
           <SummaryRow

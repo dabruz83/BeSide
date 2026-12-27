@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
  * Il valore resta locale al viewer e non viene persistito.
  */
 export const BeforeAfterSlider = ({ before, after, enabled = true }) => {
-  const [position, setPosition] = useState(50);
+  const [position, setPosition] = useState(95);
   const frameRef = useRef(null);
   const draggingRef = useRef(false);
 
@@ -29,12 +29,14 @@ export const BeforeAfterSlider = ({ before, after, enabled = true }) => {
       ref={frameRef}
       className="relative h-full w-full overflow-hidden bg-white touch-none select-none"
       onPointerMove={(event) => draggingRef.current && updatePosition(event)}
-      onPointerDown={(event) => { draggingRef.current = true; updatePosition(event); }}
+      onPointerDown={(event) => { draggingRef.current = true; event.currentTarget.setPointerCapture(event.pointerId); updatePosition(event); }}
+      onPointerCancel={() => { draggingRef.current = false; }}
+      onLostPointerCapture={() => { draggingRef.current = false; }}
       role="group"
       aria-label="Confronto prima e dopo"
     >
       <div className="absolute inset-0">{before}</div>
-      <div className="absolute inset-0 overflow-hidden" style={{ width: `${position}%` }}>
+      <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
         {after}
       </div>
       <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${position}%` }}>

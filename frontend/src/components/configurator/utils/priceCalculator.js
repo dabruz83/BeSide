@@ -5,17 +5,18 @@ import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
 
 /**
  * Calcola il prezzo totale della configurazione
- * Formula: (Σ prezzi_zone + Σ prezzi_oscuramento) × mult_veicolo × mult_pellicola
+ * Formula: (Σ (prezzo_zona × mult_finitura_zona) + Σ prezzi_oscuramento) × mult_veicolo
  */
-export function calculatePrice({ vehicle, film, zones, tinting }) {
-  if (!vehicle || !film || !zones || zones.length === 0) {
+export function calculatePrice({ vehicle, film, zones, zoneSelections = {}, tinting }) {
+  if (!vehicle) {
     return 0;
   }
 
   // Somma prezzi zone selezionate
-  const zonesTotal = zones.reduce((sum, zoneId) => {
+  const zonesTotal = (zones || []).reduce((sum, zoneId) => {
     const zone = ZONES[zoneId];
-    return sum + (zone?.basePrice || 0);
+    const finish = zoneSelections[zoneId]?.finish || film;
+    return sum + (zone?.basePrice || 0) * (FILMS[finish]?.multiplier || 1);
   }, 0);
 
   // Somma prezzi oscuramento
@@ -31,10 +32,8 @@ export function calculatePrice({ vehicle, film, zones, tinting }) {
 
   // Moltiplicatori
   const vehicleMultiplier = VEHICLES[vehicle]?.multiplier || 1;
-  const filmMultiplier = FILMS[film]?.multiplier || 1;
-
-  // Calcolo finale
-  const total = (zonesTotal + tintingTotal) * vehicleMultiplier * filmMultiplier;
+  // Oscuramenti non dipendono dalla finitura del wrap.
+  const total = (zonesTotal + tintingTotal) * vehicleMultiplier;
   
   return Math.round(total);
 }

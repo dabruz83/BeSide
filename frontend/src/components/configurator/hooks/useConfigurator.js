@@ -49,7 +49,7 @@ const ACTIONS = {
 function configuratorReducer(state, action) {
   switch (action.type) {
     case ACTIONS.SET_VEHICLE:
-      return { ...state, vehicle: action.payload };
+      return state.vehicle === action.payload ? state : { ...initialState, vehicle: action.payload };
     
     case ACTIONS.SET_BASE_COLOR:
       return { ...state, baseColor: action.payload };
@@ -75,6 +75,7 @@ function configuratorReducer(state, action) {
       return {
         ...state,
         zoneSelections: { ...state.zoneSelections, [action.payload.zoneId]: action.payload.variant },
+        film: action.payload.variant.finish || state.film,
         zones: state.zones.includes(action.payload.zoneId) ? state.zones : [...state.zones, action.payload.zoneId],
       };
 
@@ -214,9 +215,10 @@ export function useConfigurator() {
       vehicle: state.vehicle,
       film: state.film,
       zones: state.zones,
+      zoneSelections: state.zoneSelections,
       tinting: state.tinting
     });
-  }, [state.vehicle, state.film, state.zones, state.tinting]);
+  }, [state.vehicle, state.film, state.zones, state.zoneSelections, state.tinting]);
 
   // Can proceed validation per step
   const canProceed = useMemo(() => ({

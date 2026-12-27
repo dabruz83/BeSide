@@ -26,6 +26,7 @@ import { Step4_Tinting } from './steps/Step4_Tinting';
 import { Step5_Booking } from './steps/Step5_Booking';
 import { Step6_Summary } from './steps/Step6_Summary';
 import { CITY_CAR_BASE_COLORS } from './data/cityCarInteractiveAssets';
+import { getCityCarWrapOverlays, getCityCarGlassOverlays } from './data/cityCarRenderAssets';
 
 export const WrapConfigurator = () => {
   const { state, price, canProceed, actions } = useConfigurator();
@@ -113,10 +114,7 @@ export const WrapConfigurator = () => {
           onViewChange={setPreviewView}
           onZoneChange={() => {}}
           onFilmChange={actions.setFilm}
-          onColorChange={(variant) => {
-            actions.setFilm('lucida');
-            actions.setZoneSelection('specchietti', variant);
-          }}
+          onColorChange={actions.setZoneSelection}
           onResetZone={actions.resetZone}
           onResetAll={actions.resetCustomization}
           photoAiEndpoint={`${API}/configurator/photo-ai/preview`}
@@ -229,6 +227,7 @@ export const WrapConfigurator = () => {
                       filmColor={state.filmColor?.hex}
                       selectedZones={state.zones}
                       assets={previewAssets}
+                      overlays={state.vehicle === 'city_car' && state.step > 1 ? [...getCityCarWrapOverlays(state.zoneSelections, previewView), ...getCityCarGlassOverlays(state.tinting, previewView)] : []}
                       onZoneClick={state.step === 3 ? actions.toggleZone : undefined}
                       interactive={state.step === 3}
                     />

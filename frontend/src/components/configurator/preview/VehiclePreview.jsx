@@ -1,4 +1,6 @@
+import { useId } from 'react';
 import { motion } from 'framer-motion';
+import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, colorMatrixForHex } from '../data/cityCarRenderAssets';
 
 /**
  * VehiclePreview - Componente SVG interattivo per l'anteprima veicolo
@@ -15,12 +17,48 @@ export const VehiclePreview = ({
   assets = null,
   overlays = [],
 }) => {
+  const idPrefix = useId().replace(/:/g, '');
   const viewAsset = assets?.[view];
   if (!viewAsset) {
     return (
       <div className="flex h-full min-h-64 w-full flex-col items-center justify-center gap-2 bg-white text-center text-[#555]">
         <span className="text-sm">Vista {view === 'front' ? 'anteriore' : 'posteriore'}</span>
         <span className="text-xs">Asset veicolo e maschere in attesa di importazione</span>
+      </div>
+    );
+  }
+  if (vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) {
+    const { width, height } = CITY_CAR_CANVAS;
+    const [frameX, frameY, frameWidth, frameHeight] = CITY_CAR_VIEW_BOX[view];
+    const clipId = `${idPrefix}-frame`;
+    const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-white">
+        <svg className="block h-full w-full overflow-hidden" viewBox={CITY_CAR_VIEW_BOX[view].join(' ')}
+          preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
+          <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
+          <g clipPath={`url(#${clipId})`}>
+          <image href={viewAsset} {...frame} />
+          {overlays.map((layer, index) => {
+            if (typeof layer === 'string') return <image key={layer} href={layer} {...frame} />;
+            const maskId = `${idPrefix}-mask-${index}`;
+            const filterId = `${idPrefix}-film-${index}`;
+            return (
+              <g key={`${layer.mask}-${index}`}>
+                <defs>
+                  <mask id={maskId} maskUnits="userSpaceOnUse" {...{x:0, y:0, width, height}} style={{ maskType: 'alpha' }}>
+                    <image href={layer.mask} {...frame} />
+                  </mask>
+                  <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+                    <feColorMatrix type="matrix" values={colorMatrixForHex(layer.hex)} />
+                  </filter>
+                </defs>
+                <image href={layer.source} {...frame} mask={`url(#${maskId})`} filter={`url(#${filterId})`} />
+              </g>
+            );
+          })}
+          </g>
+        </svg>
       </div>
     );
   }
