@@ -329,13 +329,19 @@ export const Personalize = ({
             <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
           </button>
         ))}
-        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id); if(id === 'fari') onViewChange('rear');}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari posteriori' : 'Finestrini'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
+        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id);}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari' : 'Finestrini'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
         {selectedVariant && <button type="button" onClick={() => onResetZone(currentZone)} className="shrink-0 rounded-lg px-3 py-2 text-xs text-[#E0B840] hover:bg-[#E0B840]/10">Rimuovi personalizzazione</button>}
       </div>
         {tintZone ? <div className="space-y-2">
-          <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
+          <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari anteriori e posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
-          {[{id:null,label:'Originale',price:0}, ...tintOptions].map(option => <button key={option.id || 'none'} type="button" onClick={() => {if(currentZone === 'fari') onViewChange('rear'); selectTint(option.id);}} className={`flex w-full items-center justify-between gap-2 rounded-lg border p-3 text-left text-xs ${(tinting[currentZone] || null) === option.id ? 'border-[#E0B840] text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{option.label}</span><span>{(tinting[currentZone] || null) === option.id ? '✓' : ''}</span></button>)}
+          <div className="grid grid-cols-4 gap-1">
+          {[{id:null,label:'Originale',price:0}, ...tintOptions].map(option => {
+            const selected = (tinting[currentZone] || null) === option.id;
+            const shade = option.id === null ? '#DDDDDD' : ({5:'#111111',15:'#303030',20:'#484848',25:'#333333',35:'#555555',50:'#888888'}[option.assetCode || option.vlt] || '#777777');
+            return <button key={option.id || 'none'} type="button" aria-pressed={selected} title={option.description || option.label} onClick={() => selectTint(option.id)} className={`flex min-w-0 flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs ${selected ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span className="h-9 w-9 rounded-full border border-white/30" style={{background:shade}}/><span>{option.vlt ? option.vlt+'%' : option.label}</span>{selected && <span className="text-[#E0B840]">✓</span>}</button>;
+          })}
+          </div><p className="text-[10px] text-[#AAA]">Campioni indicativi · {currentZone === 'fari' ? 'codici asset originali; prezzo variante 35 provvisorio.' : 'resa effettiva visibile sul veicolo.'}</p>
         </div> : <>
         <label className="mb-3 block text-xs text-[#AAA]">
           Finitura
