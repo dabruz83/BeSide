@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
-import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer } from '../data/cityCarRenderAssets';
+import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer, getCityCarGroundShadow } from '../data/cityCarRenderAssets';
 
 /**
  * VehiclePreview - Componente SVG interattivo per l'anteprima veicolo
@@ -31,6 +31,7 @@ export const VehiclePreview = ({
   }
   if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || isCommercial(vehicleType)) {
     const commercial = isCommercial(vehicleType);
+    const groundShadow = commercial ? null : getCityCarGroundShadow(view,viewAsset);
     const { width, height } = commercial ? COMMERCIAL_CANVAS : CITY_CAR_CANVAS;
     const viewBox= commercial ? [0,0,width,height] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
@@ -42,6 +43,7 @@ export const VehiclePreview = ({
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
+          {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
           <image href={viewAsset} {...frame} />
           {overlays.map((layer, index) => {
             if (typeof layer === 'string') {

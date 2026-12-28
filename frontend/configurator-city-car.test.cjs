@@ -24,13 +24,15 @@ test('City Car assets: neutral masks, two glass views, lights and 12 graphic mot
   assert.equal(m.CITY_CAR_GRAPHICS.length, 12);
 });
 test('Crop centers each visible car and excludes the separate front strip', async () => {
-  const {CITY_CAR_VIEW_BOX: box} = await load('data/cityCarRenderAssets.js');
+  const {CITY_CAR_VIEW_BOX: box, CITY_CAR_WHEEL_GROUND: ground} = await load('data/cityCarRenderAssets.js');
   for (const view of ['front','rear']) {
     assert.equal(box[view][2], 8600); assert.equal(box[view][3], 4700);
     assert.ok(box[view][1] > 20);
   }
   assert.deepEqual(box.front.slice(0,2), [124,496]);
-  assert.deepEqual(box.rear.slice(0,2), [132,680]);
+  assert.deepEqual(box.rear.slice(0,2), [132,546]);
+  assert.equal(ground.front-box.front[1],ground.rear-box.rear[1]);
+  assert.equal(ground.front-box.front[1],3656);
 });
 test('Selections accumulate, remain independent and render in both views when available', async () => {
   const m = await load('data/cityCarRenderAssets.js');
@@ -196,4 +198,17 @@ test('supergloss increases specular highlights but retains dark midtones', async
   assert.ok(ultraR[32]>normalR[32]+.20);
   assert.ok(ultraR[16]<=normalR[16]);
   assert.ok(ultraR.every(x=>x>=0&&x<=1));
+});
+
+test('original shadow is rendered underneath only the four rear exports without a baked shadow', async()=>{
+  const m=await load('data/cityCarRenderAssets.js');
+  const {CITY_CAR_BASE_COLORS}=await load('data/cityCarInteractiveAssets.js');
+  for(const color of CITY_CAR_BASE_COLORS){
+    assert.equal(m.getCityCarGroundShadow('front',color.front),null);
+    assert.equal(m.getCityCarGroundShadow('rear',color.rear),color.id==='bianco'?null:m.CITY_CAR_REAR_GROUND_SHADOW);
+  }
+  assert.equal(m.getCityCarGroundShadow('rear','/unknown.png'),null);
+  const png=fs.readFileSync(path.join(__dirname,'public',m.CITY_CAR_REAR_GROUND_SHADOW));
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),1800);assert.equal(png.readUInt32BE(20),1100);
 });

@@ -2,11 +2,14 @@ import { getFilmMaterial } from './filmMaterials';
 import { TINTING_FARI } from './tinting';
 // City Car: all artwork is aligned to the original 9000 x 5500 coordinate system.
 // Source bounds exclude the separate 20px black strip at the top of the front PNG.
-// Center both views on the visible vehicle, not on the transparent canvas.
+// Anchor the visible tire contact line, not the transparent canvas or shadow.
+// PSD Hatchback layer bottom: front 1452+2700=4152, rear 1497+2705=4202.
+export const CITY_CAR_WHEEL_GROUND = {front:4152,rear:4202};
+const GROUND_IN_FRAME = 3656;
 export const CITY_CAR_CANVAS = { width: 9000, height: 5500 };
 export const CITY_CAR_VIEW_BOX = {
-  front: [124, 496, 8600, 4700],
-  rear: [132, 680, 8600, 4700],
+  front: [124, CITY_CAR_WHEEL_GROUND.front-GROUND_IN_FRAME, 8600, 4700],
+  rear: [132, CITY_CAR_WHEEL_GROUND.rear-GROUND_IN_FRAME, 8600, 4700],
 };
 
 const root = '/assets/vehicles/city-car/v1';
@@ -35,6 +38,16 @@ export const CITY_CAR_WHITE_BASE = {
   front: '/assets/vehicles/city-car/base/colors/Hatchback bianco.png',
   rear: '/assets/vehicles/city-car/base/colors/bianco-rear.png',
 };
+
+// Original Shadow layer recovered from Hatchback Mockup 2.psd.
+// The white rear export and all five front exports already include their shadow.
+// Only the four transparent rear color exports need this extra underlay.
+export const CITY_CAR_REAR_GROUND_SHADOW = `${root}/shadows/rear-ground.png`;
+const shadowlessRearColors = ['nero','rosso','grigio','blu'].map(color =>
+  `/assets/vehicles/city-car/base/colors/${color}-rear.png`);
+export function getCityCarGroundShadow(view, viewAsset) {
+  return view==='rear' && shadowlessRearColors.includes(viewAsset) ? CITY_CAR_REAR_GROUND_SHADOW : null;
+}
 
 // A catalog variant uses the original neutral reference shading, plus its
 // material effect. A full wrap supplies a default; accents replace only their own area.
