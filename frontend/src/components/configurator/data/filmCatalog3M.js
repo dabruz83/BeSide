@@ -21,7 +21,7 @@ export const CATALOG_FINISHES = {
   satinata:'Satinata', metallizzata:'Metallizzata', perlescente:'Perlescente',
   cangiante:'Cangiante', carbonio:'Carbonio', texture:'Testurizzata',
 };
-// code | commercial name | approximate display RGB | surface | pricing finish override
+// code | commercial name | approximate display RGB | surface | visual effect override
 const shared = `
 G203|Red Metallic|9e2335|g|metallizzata
 G363|Dragon Fire Red|a91522|g|metallizzata
@@ -193,11 +193,13 @@ GP231|Gloss Flip Winter Rose|9b777e|g|cangiante
 GP281|Gloss Flip Psychedelic|85828f|g|cangiante
 `;
 const surfaceFinish = {g:'lucida',h:'alta_lucida',s:'satinata',m:'opaca',t:'texture'};
+// A specified special effect determines the tariff, regardless of the surface.
+// Plain films retain their surface category (gloss, high gloss, matte, satin).
 const rows = s => s.trim().split('\n').map(l=>l.split('|'));
 const products = (series, entries) => entries.map(([suffix,label,rgb,surface,finish])=>{
   const code = (series==='Protection Wrap Film'?'PWF':series)+'-'+suffix;
   return {id:'3m-'+code.toLowerCase(),manufacturer:'3M',series,code,label,hex:'#'+rgb,
-    finish:finish||surfaceFinish[surface],surfaceFinish:surfaceFinish[surface],finishVerified:true,
+    finish:finish||surfaceFinish[surface],surfaceFinish:surfaceFinish[surface],pricingFinish:finish||surfaceFinish[surface],finishVerified:true,
     renderMode:'mask',swatchAccuracy:'indicativa',historical:series==='1080'};
 });
 export const FILM_CATALOG_3M = [
@@ -205,4 +207,8 @@ export const FILM_CATALOG_3M = [
   ...products('1080',[...rows(shared).filter(([code])=>oldCodes.includes(code)).map(row=>row[0]==='M27'?['M27','Dark Navy','28334c','m']:row[0]==='G217'?['G217','Steel Blue Metallic','315476','g','metallizzata']:row),...rows(oldExtra)]),
   ...products('Protection Wrap Film',rows(protection)),
 ];
+const catalogPricingByIdentity = new Map(FILM_CATALOG_3M.map(p=>[p.series.toLowerCase()+'|'+p.code.toUpperCase(),p.pricingFinish]));
+export const catalogPriceFinish = product => String(product?.manufacturer||'').trim().toLowerCase()==='3m'
+  ? catalogPricingByIdentity.get(String(product.series||'').trim().toLowerCase()+'|'+String(product.code||'').trim().toUpperCase()) || null
+  : null;
 export const catalogVariantsForMask = views => FILM_CATALOG_3M.map(product=>({...product,views}));

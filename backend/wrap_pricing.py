@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 from typing import Literal, Optional
 from datetime import datetime, timezone
 import re
+import json
+from pathlib import Path
 import uuid
 import secrets
 from pymongo import ReturnDocument
@@ -24,6 +26,21 @@ ALIASES = {
 
 def norm(value):
     return re.sub(r"\s+", " ", re.sub(r"[_+\-]+", " ", str(value or "").strip().lower()))
+
+# Shared, series-specific catalog tariff map (validated against the frontend
+# in its catalog regression tests). No client-supplied visual effect can
+# override the tariff for a known 3M product.
+CATALOG_TARIFFS = json.loads(Path(__file__).with_name("wrap_catalog_pricing.json").read_text(encoding="utf-8"))
+
+def finish_category(value):
+    label = norm(value)
+    return {"super lucida":"alta lucida","superlucida":"alta lucida","altalucida":"alta lucida",
+            "testurizzata":"texture","texturizzata":"texture"}.get(label,label)
+
+def catalog_price_finish(line):
+    if line.manufacturer.strip().lower() != "3m":
+        return None
+    return CATALOG_TARIFFS.get(line.series.strip().lower()+"|"+line.code.strip().upper())
 
 def service_id(value):
     return next((key for key, names in ALIASES.items() if norm(key) == norm(value) or norm(value) in names), None)
@@ -69,10 +86,16 @@ def estimate_prices(data: EstimateInput, entries: list[dict]):
         raise HTTPException(422, "Lavorazione non ancora disponibile per il veicolo commerciale")
     lines=[]
     for line in data.lines:
+        catalog_finish = catalog_price_finish(line)
         matches=[e for e in entries if line.manufacturer and e["vehicle"]==data.vehicle and service_id(e["service"])==line.service
-            and e["manufacturer"]==line.manufacturer and (e.get("series") or "")==line.series and (e.get("finish") or "")==line.finish]
+            and (norm(e["manufacturer"])==norm(line.manufacturer) if catalog_finish else e["manufacturer"]==line.manufacturer)
+            and (norm(e.get("series"))==norm(line.series) if catalog_finish else (e.get("series") or "")==line.series)
+            and (finish_category(e.get("finish"))==finish_category(catalog_finish) if catalog_finish else (e.get("finish") or "")==line.finish)]
         matched=matches[0] if len(matches)==1 else {}
-        lines.append({**line.model_dump(),"mode":matched.get("mode","quote"),"min_cents":matched.get("min_cents"),"max_cents":matched.get("max_cents")})
+        resolved_line=line.model_dump()
+        if catalog_finish:
+            resolved_line["finish"]=matched.get("finish",catalog_finish)
+        lines.append({**resolved_line,"mode":matched.get("mode","quote"),"min_cents":matched.get("min_cents"),"max_cents":matched.get("max_cents")})
     result={"lines":lines,"mode":"quote","min_cents":None,"max_cents":None}
     if any(line["mode"]=="quote" or line["min_cents"] is None for line in lines):
         return result
@@ -147,6 +170,7 @@ def build_wrap_pricing_router(db, require_company_roles):
             raise HTTPException(409,"Listino aggiornato. Controlla il totale.")
         request_id="wrap_"+uuid.uuid4().hex
         record={**data.model_dump(exclude={"expected_estimate","consent"}),"request_id":request_id,
+            "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
             "company_id":user["company_id"],"created_at":datetime.now(timezone.utc).isoformat(),"status":"new","estimate":calculated}
         await db.wrap_quote_requests.insert_one(record)
         return {"request_id":request_id,"status":"new"}
@@ -209,6 +233,7 @@ def build_wrap_pricing_router(db, require_company_roles):
             raise HTTPException(429,"Limite richieste raggiunto. Riprova più tardi.")
         request_id="wrap_"+uuid.uuid4().hex
         await db.wrap_quote_requests.insert_one({**data.model_dump(exclude={"expected_estimate","consent"}),
+            "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
             "request_id":request_id,"company_id":doc["_id"],"created_at":datetime.now(timezone.utc).isoformat(),
             "status":"new","estimate":calculated,"source":"public"})
         return {"request_id":request_id,"status":"new"}

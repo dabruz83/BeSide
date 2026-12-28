@@ -108,7 +108,7 @@ test('catalog product matches only the installer series and finish; preserves co
   const rows=[row('Avery Dennison','2080','Metallizzata',1),row('3M','1080','Metallizzata',2),row('3M','2080','Lucida',3),row('3M','2080','Metallizzata',450000)];
   assert.equal(m.calculateManualPrice(state,{entries:rows}).min_cents,450000);
   assert.equal(m.requestLines(state,{entries:rows})[0].finish,'Metallizzata');
-  const noMatch=m.calculateManualPrice(state,{entries:rows.slice(0,3)});
+  const noMatch=m.calculateManualPrice(state,{entries:rows.filter(r=>r.finish!=='Metallizzata')});
   assert.equal(noMatch.mode,'quote');assert.equal(noMatch.lines[0].manufacturer,'3M');
   assert.equal(noMatch.lines[0].code,'2080-G203');
   assert.equal(noMatch.lines[0].series,'2080');
@@ -258,4 +258,46 @@ test('Refined rear windshield shape is present for all VLT levels', () => {
   const renderer=fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
   assert.match(renderer,/glass-v2\.png/);
   assert.match(renderer,/href=\{glassShape\}/);
+});
+
+test('All 237 catalog codes match the correct catalog finish tariff, including optical effects', async () => {
+  const {FILM_CATALOG_3M,CATALOG_FINISHES,catalogPriceFinish}=await load('data/filmCatalog3M.js');
+  const {calculateManualPrice,requestLines,finishCategory}=await load('utils/manualPricing.js');
+  const serverMap=JSON.parse(fs.readFileSync(path.join(__dirname,'../backend/wrap_catalog_pricing.json'),'utf8'));
+  const categories=Object.keys(CATALOG_FINISHES);
+  const family={G:'lucida',HG:'alta_lucida',M:'opaca',DM:'opaca',S:'satinata',CFS:'carbonio',BR:'texture',SB:'texture',MX:'texture'};
+  const rows=['2080','1080','Protection Wrap Film'].flatMap((series,s)=>categories.map((f,i)=>({
+    vehicle:'city',service:'Full wrap',manufacturer:'3M',series,finish:CATALOG_FINISHES[f],
+    mode:'fixed',min_cents:10000*s+i*1000+100
+  })));
+  assert.equal(Object.keys(serverMap).length,FILM_CATALOG_3M.length);
+  for(const product of FILM_CATALOG_3M) {
+    const prefix=product.code.split('-').at(-1).match(/^[A-Z]+/)[0];
+    const expected=['metallizzata','perlescente','cangiante','carbonio','texture'].includes(product.finish)?product.finish:family[prefix];
+    assert.equal(product.pricingFinish,expected,product.code);
+    assert.equal(catalogPriceFinish(product),expected);
+    assert.equal(serverMap[product.series.toLowerCase()+'|'+product.code],expected);
+    const state={vehicle:'city_car',zoneSelections:{full_wrap:product},tinting:{},priceChoices:{}};
+    const row=rows.find(r=>r.series===product.series&&finishCategory(r.finish)===finishCategory(expected));
+    assert.equal(calculateManualPrice(state,{entries:rows}).min_cents,row.min_cents,product.code);
+    assert.equal(requestLines(state,{entries:rows})[0].finish,row.finish);
+    assert.equal(calculateManualPrice(state,{entries:rows.filter(r=>r!==row)}).mode,'quote',product.code);
+  }
+  for(const code of ['2080-G203','2080-G363','2080-G53']){
+    const product=FILM_CATALOG_3M.find(p=>p.code===code);
+    assert.equal(product.pricingFinish,code==='2080-G53'?'lucida':'metallizzata');
+  }
+  const metallic=FILM_CATALOG_3M.find(p=>p.code==='2080-G203');
+  assert.equal(metallic.finish,'metallizzata'); // rendering must remain metallic
+  const p=FILM_CATALOG_3M.find(p=>p.code==='2080-HG12');
+  const row=rows.find(r=>r.series==='2080'&&r.finish==='Super lucida');
+  const state={vehicle:'city_car',zoneSelections:{full_wrap:p},tinting:{},priceChoices:{}};
+  assert.equal(calculateManualPrice(state,{entries:[{...row,finish:'Alta lucida'}]}).min_cents,row.min_cents);
+  assert.equal(calculateManualPrice(state,{entries:[row,{...row,finish:'Alta lucida'}]}).mode,'quote');
+});
+test('Manual tariff finish is a reusable dropdown, not a filtered text field', () => {
+  const page=fs.readFileSync(path.join(__dirname,'src/pages/WrapPricingPage.jsx'),'utf8');
+  assert.match(page,/<label>Finitura<select/);
+  assert.doesNotMatch(page,/wrap-finishes/);
+  assert.match(page,/FINISH_OPTIONS\.map/);
 });

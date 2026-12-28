@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import axios from 'axios';
 import {API, useAuth} from '@/App';
 import {Link} from 'react-router-dom';
-import {SERVICE_LABELS,formatEstimate,serviceId} from '@/components/configurator/utils/manualPricing';
+import {SERVICE_LABELS,formatEstimate,serviceId,FINISH_OPTIONS,finishCategory} from '@/components/configurator/utils/manualPricing';
 
 const vehicles = [['city','City Car'],['suv','SUV'],['wagon','Station Wagon'],['minivan','Pulmino'],['commercial_compact','Commerciale compatto'],['commercial_large','Furgonato'],['commercial_flatbed','Cassonato']];
 const modes = [['fixed','Prezzo fisso'],['from','A partire da'],['range','Da – a'],['quote','Su preventivo']];
@@ -22,7 +22,7 @@ export function WrapPricingPage(){
  const change=(k,v)=>setDraft(d=>({...d,[k]:v,...(k==='vehicle'&&v!=='city'&&serviceId(d.service)?.startsWith('full_wrap_accent_')?{service:'Full wrap'}:{})}));
  const save=async next=>{setBusy(true);setError('');setNotice('');try{const r=await axios.put(API+'/wrap-pricing',next);setData(r.data);setNotice('Listino salvato');return true;}catch(e){setError(typeof e.response?.data?.detail==='string'?e.response.data.detail:'Salvataggio non riuscito');return false;}finally{setBusy(false);}};
  const addBrand=async()=>{const name=brand.trim();if(!name||data.manufacturers.some(x=>x.toLowerCase()===name.toLowerCase())){setError('Inserisci un produttore nuovo');return;}if(await save({...data,manufacturers:[...data.manufacturers,name]})){change('manufacturer',name);setBrand('');}};
- const addEntry=async()=>{const entry={...draft,min_cents:draft.mode==='quote'?null:draft.min_cents,max_cents:draft.mode==='range'?draft.max_cents:null};const key=e=>JSON.stringify([e.vehicle,e.manufacturer,e.series,e.finish,serviceId(e.service)||e.service]);await save({...data,entries:[...data.entries.filter(e=>key(e)!==key(entry)),entry]});};
+ const addEntry=async()=>{const entry={...draft,min_cents:draft.mode==='quote'?null:draft.min_cents,max_cents:draft.mode==='range'?draft.max_cents:null};const key=e=>JSON.stringify([e.vehicle,e.manufacturer,e.series,finishCategory(e.finish),serviceId(e.service)||e.service]);const matches=data.entries.filter(e=>key(e)===key(entry));if(matches.length>1){setError('Esistono più prezzi per questa categoria: elimina la voce duplicata prima di salvare.');return;}await save({...data,entries:[...data.entries.filter(e=>key(e)!==key(entry)),entry]});};
  const input='w-full rounded-md border border-border bg-background p-2';
  const button='rounded-md bg-primary text-primary-foreground px-4 py-2 disabled:opacity-50';
  const money=n=>n==null?'':(n/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
@@ -33,8 +33,12 @@ export function WrapPricingPage(){
  <label>Veicolo<select className={input} value={draft.vehicle} onChange={e=>change('vehicle',e.target.value)}>{vehicles.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label>Produttore<select className={input} value={draft.manufacturer} onChange={e=>change('manufacturer',e.target.value)}>{data.manufacturers.map(v=><option key={v}>{v}</option>)}</select></label>
  <datalist id="wrap-series"><option value="2080"/><option value="1080"/><option value="Protection Wrap Film"/></datalist>
- <datalist id="wrap-finishes">{['Lucida','Alta lucida','Opaca','Satinata','Metallizzata','Perlescente','Cangiante','Carbonio','Texture'].map(v=><option key={v} value={v}/>)}</datalist>
- {['series','finish'].map((k,i)=><label key={k}>{['Serie','Finitura'][i]}<input className={input} maxLength={100} list={k==='series'?'wrap-series':'wrap-finishes'} value={draft[k]} onChange={e=>change(k,e.target.value)}/></label>)}
+ <label>Serie<input className={input} maxLength={100} list="wrap-series" value={draft.series} onChange={e=>change('series',e.target.value)}/></label>
+ <label>Finitura<select className={input} value={draft.finish} onChange={e=>change('finish',e.target.value)}>
+ <option value="">Nessuna finitura</option>
+ {FINISH_OPTIONS.map(v=><option key={v} value={v}>{v==='Alta lucida'?'Alta lucida / Super lucida':v==='Texture'?'Texture / Testurizzata':v}</option>)}
+ {draft.finish&&!FINISH_OPTIONS.includes(draft.finish)&&<option value={draft.finish}>{draft.finish} (voce salvata)</option>}
+ </select></label>
  <label>Lavorazione<select className={input} value={serviceId(draft.service)||''} onChange={e=>change('service',SERVICE_LABELS[e.target.value]||'')}><option value="">Seleziona lavorazione</option>{Object.entries(SERVICE_LABELS).filter(([id])=>!id.startsWith('full_wrap_accent_')||draft.vehicle==='city').map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>{!serviceId(draft.service)&&draft.service&&<small>Voce precedente: {draft.service}</small>}</label>
  {serviceId(draft.service)?.startsWith('full_wrap_accent_')&&<p className="text-xs text-muted-foreground sm:col-span-2">Inserisci soltanto il supplemento da aggiungere al prezzo del full wrap, non il prezzo dell’intera lavorazione.</p>}
  <label>Modalità<select className={input} value={draft.mode} onChange={e=>change('mode',e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>

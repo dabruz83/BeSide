@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from wrap_pricing import EstimateInput, estimate_prices, build_wrap_pricing_router
+from wrap_pricing import EstimateInput, estimate_prices, build_wrap_pricing_router, CATALOG_TARIFFS
 
 def row(vehicle="commercial_large",service="Full wrap",finish="Lucida",mode="fixed",minimum=150000,maximum=None,brand="3M",series="2080"):
     return dict(vehicle=vehicle,service=service,finish=finish,mode=mode,min_cents=minimum,max_cents=maximum,manufacturer=brand,series=series)
@@ -23,6 +23,31 @@ class TestPriceEngine(unittest.TestCase):
         self.assertEqual(estimate([row()],[line(manufacturer="")])["mode"],"quote")
         self.assertEqual(estimate([row()],[line(finish="Opaca")])["mode"],"quote")
         self.assertEqual(estimate([row(),row()])["mode"],"quote")
+    def test_catalog_finish_is_authoritative(self):
+        names={"lucida":"Lucida","alta_lucida":"Alta lucida","opaca":"Opaca","satinata":"Satinata",
+               "metallizzata":"Metallizzata","perlescente":"Perlescente","cangiante":"Cangiante",
+               "carbonio":"Carbonio","texture":"Testurizzata"}
+        examples={"2080-G203":"metallizzata","2080-G363":"metallizzata","2080-G53":"lucida",
+                  "2080-M203":"metallizzata","2080-M12":"opaca","2080-HG212":"metallizzata",
+                  "2080-HG12":"alta_lucida","2080-S363":"metallizzata","2080-S12":"satinata",
+                  "2080-GP272":"perlescente","2080-SP281":"cangiante","2080-BR212":"texture",
+                  "2080-CFS12":"carbonio"}
+        for code, category in examples.items():
+            self.assertEqual(CATALOG_TARIFFS["2080|"+code],category)
+        self.assertEqual(len(CATALOG_TARIFFS),237)
+        for key, category in CATALOG_TARIFFS.items():
+            series, code=key.split("|")
+            rows=[row(series=series,finish=label,minimum=10000+i) for i,label in enumerate(names.values())]
+            match=next(r for r in rows if r["finish"]==names[category])
+            data=[{**line(series=series,finish="wrong"),"code":code}]
+            with self.subTest(code=code):
+                self.assertEqual(estimate(rows,data)["min_cents"],match["min_cents"])
+                self.assertEqual(estimate(rows,data)["lines"][0]["finish"],match["finish"])
+                self.assertEqual(estimate([r for r in rows if r!=match],data)["mode"],"quote")
+        data=[{**line(finish="Lucida"),"code":"2080-HG12"}]
+        self.assertEqual(estimate([row(finish="Super lucida")],data)["min_cents"],150000)
+        self.assertEqual(estimate([row(finish="Alta lucida"),row(finish="Super lucida")],data)["mode"],"quote")
+
     def test_combine_modes(self):
         rows=[row(),row(service="Grafica",finish="",mode="range",minimum=10000,maximum=30000)]
         lines=[line(),line(service="graphics",finish="")]
