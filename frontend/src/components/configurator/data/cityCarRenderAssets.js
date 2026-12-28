@@ -112,9 +112,9 @@ export function colorTransferForLayer({hex, finish, mirror, material}) {
 // Optical preview, not a calibrated photometric model: transmitted detail
 // becomes darker with lower VLT, while bright surface reflections persist.
 export function glassTintTransfer(vlt) {
-  // The previously approved 5% appearance is the new 20% reference.
-  // Keep the entire optical curve's shape, with 15% closer to 20% than 5%.
-  const tone = {5:0.45,15:0.82,20:1}[Number(vlt)] ?? 1;
+  // Retain the optical curve and remap the previous 15% to 20%,
+  // the previous 5% to 15%, and create a darker 5% preview.
+  const tone = {5:0.22,15:0.45,20:0.82}[Number(vlt)] ?? 0.82;
   return Array.from({length:33},(_,i)=>{
     const l=i/32;
     const reflected=0.54*Math.pow(Math.max(0,(l-0.38)/0.62),1.55);
