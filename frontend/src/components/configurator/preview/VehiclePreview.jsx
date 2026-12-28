@@ -45,7 +45,7 @@ export const VehiclePreview = ({
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
       <div className="absolute inset-0 min-w-0 overflow-hidden bg-white"
-        style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium.webp)`, backgroundSize:'100% 100%', backgroundRepeat:'no-repeat' } : undefined}>
+        style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium-depth.webp)`, backgroundSize:'100% 100%', backgroundRepeat:'no-repeat' } : undefined}>
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs>

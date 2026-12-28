@@ -215,7 +215,7 @@ test('original shadow is rendered underneath only the four rear exports without 
 
 test('Showroom has its own background, plus separate silhouette and ground for both views', () => {
   const showroom = path.join(__dirname, 'public/assets/vehicles/showroom');
-  const bg = fs.readFileSync(path.join(showroom, 'premium.webp'));
+  const bg = fs.readFileSync(path.join(showroom, 'premium-depth.webp'));
   assert.equal(bg.toString('ascii', 0, 4), 'RIFF');
   assert.equal(bg.toString('ascii', 8, 12), 'WEBP');
   for (const view of ['front','rear']) for (const suffix of ['mask','shadow']) {
@@ -226,6 +226,6 @@ test('Showroom has its own background, plus separate silhouette and ground for b
     assert.equal(png[25],6); // RGBA, alpha is essential
   }
   const renderer = fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
-  assert.match(renderer,/backgroundImage:.*premium\.webp/);
+  assert.match(renderer,/backgroundImage:.*premium-depth\.webp/);
   assert.match(renderer,/mask=\{showroom \?/);
 });
