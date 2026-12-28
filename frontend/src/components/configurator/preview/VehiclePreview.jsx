@@ -19,6 +19,8 @@ export const VehiclePreview = ({
   interactive = false,
   assets = null,
   overlays = [],
+  editGraphics = false,
+  onGraphicChange,
 }) => {
   const idPrefix = useId().replace(/:/g, '');
   const viewAsset = assets?.[view];
@@ -59,7 +61,7 @@ export const VehiclePreview = ({
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
           <image href={viewAsset} {...frame} mask={showroom ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
-            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height}/>;
+            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange}/>;
             if (typeof layer === 'string') {
               const glassLevel = !commercial && layer.match(/\/tint\/vetri\/(?:front|rear)\/(5|15|20)\.png$/);
               if (glassLevel) {
@@ -67,7 +69,7 @@ export const VehiclePreview = ({
                 const glassFilter = `${idPrefix}-glass-filter-${index}`;
                 const curve = glassTintTransfer(Number(glassLevel[1]));
                 const glassShape = view === 'rear' ? '/assets/vehicles/city-car/v1/tint/vetri/rear/glass-v2.png' : layer;
-                return <g key={layer}>
+                return <g key={layer} pointerEvents="none">
                   <defs>
                     <mask id={glassMask} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
                       <image href={glassShape} {...frame} />
@@ -86,7 +88,7 @@ export const VehiclePreview = ({
                 </g>;
               }
               const isTint = /\/tint\/(vetri|fari)\//.test(layer);
-              return <image key={layer} href={layer} {...frame} style={isTint ? { mixBlendMode: 'multiply' } : undefined} />;
+              return <image key={layer} pointerEvents="none" href={layer} {...frame} style={isTint ? { mixBlendMode: 'multiply' } : undefined} />;
             }
             const maskId = `${idPrefix}-mask-${index}`;
             const filterId = `${idPrefix}-film-${index}`;

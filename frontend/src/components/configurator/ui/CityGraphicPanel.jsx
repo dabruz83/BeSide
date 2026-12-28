@@ -18,7 +18,7 @@ async function logoPreview(file) {
       const data=canvas.toDataURL('image/png');
       if(data.length<=160000)return {name:file.name.slice(0,100),data};
     }
-    throw Error('Logo troppo complesso. Prova con un PNG più semplice.');
+    throw Error('Immagine troppo complessa. Prova con un file più piccolo.');
   }finally{URL.revokeObjectURL(url);}
 }
 export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove}) {
@@ -29,7 +29,7 @@ export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove}
   const upload=async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     setError('');setBusy(true);
-    try{update({logo:await logoPreview(file)});}catch(err){setError(err.message||'Logo non leggibile.');}finally{setBusy(false);}
+    try{update({logo:await logoPreview(file)});}catch(err){setError(err.message||'Immagine non leggibile.');}finally{setBusy(false);}
   };
   return <fieldset disabled={busy} className="min-w-0 space-y-3">
     <label className="block space-y-1 text-xs text-[#AAA]">Grafica
@@ -47,15 +47,12 @@ export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove}
     </label>
     <div className="rounded-lg border border-dashed border-[#555] p-3 text-sm text-[#AAA]">
       <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={upload}/>
-      <button type="button" disabled={busy} onClick={()=>inputRef.current?.click()} className="rounded-lg border border-[#E0B840] px-3 py-2 text-xs text-[#E0B840] disabled:opacity-50">{busy?'Caricamento…':g.logo?'Sostituisci logo':'Carica logo'}</button>
-      {g.logo&&<div className="mt-2 flex items-center gap-2"><img src={g.logo.data} alt="Logo caricato" className="h-10 w-14 object-contain"/><span className="min-w-0 flex-1 truncate text-xs">{g.logo.name}</span><button type="button" onClick={()=>update({logo:null})} className="text-xs text-[#E0B840]">Rimuovi</button></div>}
+      <button type="button" disabled={busy} onClick={()=>inputRef.current?.click()} className="rounded-lg border border-[#E0B840] px-3 py-2 text-xs text-[#E0B840] disabled:opacity-50">{busy?'Caricamento…':g.logo?'Sostituisci immagine':'Carica immagine o logo'}</button>
+      {g.logo&&<div className="mt-2 flex items-center gap-2"><img src={g.logo.data} alt="Immagine caricata" className="h-10 w-14 object-contain"/><span className="min-w-0 flex-1 truncate text-xs">{g.logo.name}</span><button type="button" onClick={()=>update({logo:null})} className="text-xs text-[#E0B840]">Rimuovi</button></div>}
       <p className="mt-2 text-[10px]">PNG, JPEG o WebP. È inviata una miniatura per il preventivo, non il file di stampa.</p>
       {error&&<p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
     </div>
-    {(g.text||g.logo)&&<div className="space-y-2">
-      {[[ 'positionX','Posizione orizzontale',-850,850,25],['positionY','Posizione verticale',-350,350,10],['scale','Dimensione',.4,1.6,.05]].map(([key,label,min,max,step])=>
-        <label key={key} className="block text-xs text-[#AAA]">{label}<input type="range" min={min} max={max} step={step} value={g[key]} onChange={e=>update({[key]:Number(e.target.value)})} className="block w-full accent-[#E0B840]"/></label>)}
-    </div>}
+    {(g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sulla scritta o sull’immagine nell’anteprima. Trascinala per spostarla e usa gli angoli dorati per ridimensionarla. Puoi regolare ogni vista separatamente.</p>}
     {selection&&<button type="button" onClick={onRemove} className="text-xs text-[#E0B840]">Rimuovi tutte le grafiche</button>}
   </fieldset>;
 }

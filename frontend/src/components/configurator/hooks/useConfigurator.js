@@ -2,6 +2,7 @@ import { useReducer, useCallback, useMemo, useEffect } from 'react';
 import { isCommercial } from '../data/commercialAssets';
 import { applyZoneSelection, removeZoneSelection } from '../utils/zoneSelections';
 import { VEHICLES } from '../data/vehicles';
+import {buildCityGraphic} from '../data/cityCarRenderAssets';
 
 // Stato iniziale del configuratore
 const initialState = {
@@ -137,7 +138,13 @@ export function useConfigurator(scope = 'professional') {
     try {
       const draft = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
       if (!draft || !VEHICLES[draft.vehicle] || draft.vehicle==='van' || !Number.isInteger(draft.step) || draft.step < 0 || draft.step > 5) return defaults;
-      return { ...defaults, ...draft, customerEmail: '', gdprConsent: false };
+      const restored={...defaults,...draft,customerEmail:'',gdprConsent:false};
+      if(restored.vehicle==='city_car'&&restored.zoneSelections?.graphics){
+        const graphic=buildCityGraphic(restored.zoneSelections.graphics);
+        if(!graphic)return removeZoneSelection(restored,'graphics');
+        restored.zoneSelections={...restored.zoneSelections,graphics:graphic};
+      }
+      return restored;
     } catch { return defaults; }
   });
   useEffect(() => {

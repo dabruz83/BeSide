@@ -1,28 +1,79 @@
+import {useRef,useState} from 'react';
 import {colorMatrixForHex} from '../data/cityCarRenderAssets';
+import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,screenToGraphicPoint} from '../data/graphicPlacement';
 
-// Preset masks share the original vehicle coordinates. Text and logo are
-// projected to the visible side, then clipped to painted body panels.
-export function CityCarGraphics({layer,id,view,width,height}) {
-  const {graphic:g,motif,diamonds,mask,source}=layer;
+// All graphics remain clipped to the approved painted-body mask.
+// The selection box is separate so it can recover a decal dragged over glass.
+export function CityCarGraphics({layer,id,view,width,height,editable=false,onGraphicChange}) {
+  const {graphic:g,motif,mask,source}=layer;
   const frame={x:0,y:0,width,height,preserveAspectRatio:'none'};
-  const x=(view==='front'?5650:5700)+Number(g.positionX||0);
-  const y=(view==='front'?2790:2790)+Number(g.positionY||0);
-  const scale=Math.max(.4,Math.min(1.6,Number(g.scale)||1));
-  const angle=view==='front'?-9:-5;
   const color=/^#[0-9a-f]{6}$/i.test(g.hex)?g.hex:'#151515';
-  return <g mask={`url(#${id}-body)`} pointerEvents="none">
+  const [selected,setSelected]=useState(null),[draft,setDraft]=useState(null);
+  const drag=useRef(null);
+  const items=[g.text?.trim()?'text':null,g.logo?.data?'image':null].filter(Boolean);
+  const active=items.includes(selected)?selected:items[0];
+  const placement=item=>draft?.view===view&&draft.item===item?draft.position:graphicPlacement(g,view,item);
+  const bounds=item=>item==='image'?{x:-600,y:-225,width:1200,height:450}:
+    {x:-Math.min(1500,Math.max(300,g.text.length*120))/2,y:-150,width:Math.min(1500,Math.max(300,g.text.length*120)),height:300};
+  const getPoint=e=>{
+    const svg=e.currentTarget.ownerSVGElement;
+    return screenToGraphicPoint(e.clientX,e.clientY,svg.getBoundingClientRect(),svg.viewBox.baseVal);
+  };
+  const begin=(e,item,mode)=>{
+    if(!editable||drag.current||(e.pointerType==='mouse'&&e.button!==0))return;
+    e.stopPropagation();e.preventDefault();
+    const start=placement(item),p=getPoint(e);
+    setSelected(item);
+    drag.current={id:e.pointerId,item,mode,start,p,view,position:start};
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const move=e=>{
+    const d=drag.current;if(!d||d.id!==e.pointerId)return;
+    e.preventDefault();e.stopPropagation();
+    const p=getPoint(e);
+    const position=d.mode==='resize'?clampPlacement({...d.start,scale:d.start.scale*Math.hypot(p.x-d.start.x,p.y-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.start.x,d.p.y-d.start.y))},view):
+      clampPlacement({...d.start,x:d.start.x+p.x-d.p.x,y:d.start.y+p.y-d.p.y},view);
+    d.position=position;setDraft({item:d.item,view,position});
+  };
+  const end=(e,commit)=>{
+    const d=drag.current;if(!d||d.id!==e.pointerId)return;
+    e.stopPropagation();
+    drag.current=null;setDraft(null);
+    if(commit&&d.view===view)onGraphicChange?.(withGraphicPlacement(g,view,d.item,d.position));
+  };
+  const keyboard=(e,item)=>{
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!delta)return;
+    e.preventDefault();e.stopPropagation();setSelected(item);
+    const p=placement(item),step=e.shiftKey?150:35;
+    onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,x:p.x+delta[0]*step,y:p.y+delta[1]*step}));
+  };
+  const pointerHandlers=(item,mode)=>({onPointerDown:e=>begin(e,item,mode),onPointerMove:move,onPointerUp:e=>end(e,true),
+    onPointerCancel:e=>end(e,false),onLostPointerCapture:e=>end(e,false),onDoubleClick:e=>e.stopPropagation()});
+  return <g>
     <defs>
       <mask id={id+'-body'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}><image href={mask} {...frame}/></mask>
       {motif&&<mask id={id+'-motif'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}><image href={motif} {...frame}/></mask>}
       {motif&&<filter id={id+'-color'} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={colorMatrixForHex(color)}/></filter>}
     </defs>
-    {motif&&<image href={source} {...frame} mask={`url(#${id}-motif)`} filter={`url(#${id}-color)`}/>}
-    {diamonds&&<g transform={`translate(${view==='front'?6250:6100} 3150) rotate(${angle})`} fill={color} opacity=".92">
-      {Array.from({length:7},(_,i)=><path key={i} d="M 0 -105 L 105 0 L 0 105 L -105 0 Z" transform={`translate(${(i-3)*195} ${i%2?95:0})`}/>)}
-    </g>}
-    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
-      {g.logo?.data&&<image href={g.logo.data} x="-600" y={g.text?-340:-210} width="1200" height="420" preserveAspectRatio="xMidYMid meet" opacity=".97"/>}
-      {g.text&&<text x="0" y={g.logo?240:65} textAnchor="middle" fill={color} fontFamily="Arial, Helvetica, sans-serif" fontWeight="bold" fontSize="200" {...(g.text.length>12?{textLength:1500,lengthAdjust:'spacingAndGlyphs'}:{})}>{g.text}</text>}
+    <g mask={`url(#${id}-body)`} pointerEvents="none">
+      {motif&&<image href={source} {...frame} mask={`url(#${id}-motif)`} filter={`url(#${id}-color)`}/>}
+      {items.map(item=><g key={item} transform={graphicTransform(view,placement(item))}>
+        {item==='image'?<image href={g.logo.data} x="-600" y="-225" width="1200" height="450" preserveAspectRatio="xMidYMid meet" opacity=".97"/>:
+          <text x="0" y="65" textAnchor="middle" fill={color} fontFamily="Arial, Helvetica, sans-serif" fontWeight="bold" fontSize="200" {...(g.text.length>12?{textLength:1500,lengthAdjust:'spacingAndGlyphs'}:{})}>{g.text}</text>}
+      </g>)}
     </g>
+    {editable&&[...items.filter(item=>item!==active),...items.filter(item=>item===active)].map(item=>{
+      const b=bounds(item),chosen=item===active;
+      return <g key={'handle-'+item} transform={graphicTransform(view,placement(item))}>
+        <rect {...b} rx="24" fill="transparent" stroke={chosen?'#E0B840':'transparent'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+          tabIndex={0} role="button" aria-label={item==='text'?'Sposta scritta':'Sposta immagine'} onFocus={()=>setSelected(item)} onKeyDown={e=>keyboard(e,item)}
+          style={{cursor:'move',touchAction:'none',pointerEvents:'all'}} {...pointerHandlers(item,'move')}/>
+        {chosen&&[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=><g key={sx+','+sy} transform={`translate(${b.x+(sx>0?b.width:0)} ${b.y+(sy>0?b.height:0)})`}>
+          <circle r="75" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+          <circle r="85" fill="transparent" stroke="transparent" strokeWidth="25" vectorEffect="non-scaling-stroke" style={{cursor:'nwse-resize',touchAction:'none',pointerEvents:'all'}} {...pointerHandlers(item,'resize')}/>
+        </g>)}
+      </g>;
+    })}
   </g>;
 }

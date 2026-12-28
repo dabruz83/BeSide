@@ -1,5 +1,6 @@
 import { getFilmMaterial } from './filmMaterials';
 import { TINTING_FARI } from './tinting';
+import { graphicPlacement,GRAPHIC_VIEWS,GRAPHIC_ITEMS } from './graphicPlacement';
 // City Car: all artwork is aligned to the original 9000 x 5500 coordinate system.
 // Source bounds exclude the separate 20px black strip at the top of the front PNG.
 // Anchor the visible tire contact line, not the transparent canvas or shadow.
@@ -37,9 +38,9 @@ export const CITY_CAR_GRAPHICS = [
 const graphicNames = {
   'side-1':'Fiancata 1','side-2':'Fiancata 2','side-3':'Fiancata 3','side-4':'Fiancata 4','side-5':'Fiancata 5','side-6':'Fiancata 6',
   esagoni:'Esagoni',pneumatico:'Battistrada',stella:'Stella','striscia-singola':'Striscia singola',
-  'striscia-doppia':'Doppia striscia','doppia-striscia-lato':'Doppia striscia laterale',rombi:'Rombi',
+  'striscia-doppia':'Doppia striscia','doppia-striscia-lato':'Doppia striscia laterale',
 };
-export const GRAPHIC_PRESETS = [...CITY_CAR_GRAPHICS.map(g=>({...g,label:graphicNames[g.id]})),{id:'rombi',label:'Rombi',views:{front:true,rear:true}}];
+export const GRAPHIC_PRESETS = CITY_CAR_GRAPHICS.map(g=>({...g,label:graphicNames[g.id]}));
 export const DEFAULT_CITY_GRAPHIC={preset:'',hex:'#151515',text:'',logo:null,positionX:0,positionY:0,scale:1};
 export function buildCityGraphic(selection={}) {
   const g={...DEFAULT_CITY_GRAPHIC,...selection};
@@ -48,8 +49,12 @@ export function buildCityGraphic(selection={}) {
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
   const text=String(g.text||'').slice(0,40);
   if(!preset&&!text.trim()&&!g.logo)return null;
-  const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Logo personalizzato':''].filter(Boolean).join(' · ');
-  return {...g,text,label,code:'city-graphics',notes:[label,'Colore grafica: '+g.hex,'Posizione: '+g.positionX+'/'+g.positionY+'; scala: '+g.scale,g.logo?'Logo: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
+  const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Immagine personalizzata':''].filter(Boolean).join(' · ');
+  const layout=Object.fromEntries(GRAPHIC_VIEWS.map(view=>[view,Object.fromEntries(GRAPHIC_ITEMS.map(item=>[item,graphicPlacement(g,view,item)]))]));
+  const positions=GRAPHIC_VIEWS.flatMap(view=>GRAPHIC_ITEMS.filter(item=>item==='text'?text.trim():g.logo).map(item=>{
+    const {x,y,scale}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale;
+  }));
+  return {...g,preset:preset?.id||'',text,layout,label,code:'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
 }
 export function getCityGraphicOverlay(selection,view) {
   if(!selection)return null;
@@ -58,7 +63,7 @@ export function getCityGraphicOverlay(selection,view) {
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
   if(!preset?.views[view]&&!g.text&&!g.logo)return null;
   return {type:'city-graphic',graphic:g,motif:typeof preset?.views[view]==='string'?preset.views[view]:null,
-    diamonds:preset?.id==='rombi',mask:CITY_CAR_MASKS.full_wrap[view],source:CITY_CAR_WHITE_BASE[view]};
+    mask:CITY_CAR_MASKS.full_wrap[view],source:CITY_CAR_WHITE_BASE[view]};
 }
 
 export const CITY_CAR_WHITE_BASE = {

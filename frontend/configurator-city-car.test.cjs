@@ -335,10 +335,45 @@ test('Original motifs, text and graphic logos remain independent of full wrap an
   const rear=m.getCityCarWrapOverlays(state.zoneSelections,'rear').at(-1);
   assert.equal(rear.motif,null);assert.equal(rear.type,'city-graphic');assert.equal(rear.graphic.logo,g.logo);
   assert.equal(m.getCityGraphicOverlay({preset:'esagoni'},'rear'),null);
-  assert.equal(m.getCityGraphicOverlay({preset:'rombi'},'rear').diamonds,true);
+  assert.equal(m.getCityGraphicOverlay({preset:'rombi'},'rear'),null);
+  assert.equal(m.buildCityGraphic({preset:'rombi',text:'Keep me'}).preset,'');
   assert.equal(m.getCityGraphicOverlay({preset:'side-1'},'rear').motif,m.CITY_CAR_GRAPHICS[0].views.rear);
   assert.deepEqual(selectedServices(state).map(l=>l.service),['full_wrap','graphics']);
   assert.equal(calculateManualPrice(state,{entries:[]}).mode,'quote');
   state=removeZoneSelection(state,'graphics');assert.equal(state.zoneSelections.full_wrap,full);
   assert.equal(m.getCityCarWrapOverlays(state.zoneSelections,'front').some(l=>l.type==='city-graphic'),false);
+});
+
+test('Zoom preserves the chosen focal point and supports mouse/touch pan within bounds',async()=>{
+  const {INITIAL_CAMERA,zoomCamera,panCamera}=await load('utils/previewNavigation.js');
+  const p={x:-240,y:0};
+  const zoomed=zoomCamera(INITIAL_CAMERA,2,p,p,800,500);
+  assert.deepEqual(zoomed,{zoom:2,x:240,y:0});
+  assert.deepEqual(panCamera(zoomed,160,20,800,500),{zoom:2,x:400,y:20});
+  assert.deepEqual(panCamera(INITIAL_CAMERA,200,40,800,500),INITIAL_CAMERA);
+  assert.deepEqual(zoomCamera(zoomed,1,p,p,800,500),INITIAL_CAMERA);
+  const mid=zoomCamera(INITIAL_CAMERA,2,{x:0,y:0},{x:30,y:20},800,500);
+  assert.deepEqual(mid,{zoom:2,x:30,y:20});
+});
+test('Direct placement uses independent view/item coordinates and surface-specific perspective',async()=>{
+  const {graphicPlacement,withGraphicPlacement,graphicPlane,graphicTransform,screenToGraphicPoint,clampPlacement}=await load('data/graphicPlacement.js');
+  const {buildCityGraphic}=await load('data/cityCarRenderAssets.js');
+  const old=buildCityGraphic({text:'Cameleon',positionX:-300,positionY:100,scale:1.2});
+  const original=graphicPlacement(old,'front','text');
+  assert.deepEqual(original,{x:5350,y:2890,scale:1.2});
+  const next=buildCityGraphic(withGraphicPlacement(old,'front','text',{x:2900,y:2490,scale:1.4}));
+  assert.equal(graphicPlane('front',graphicPlacement(next,'front','text')).name,'cofano');
+  assert.notEqual(graphicTransform('front',original),graphicTransform('front',graphicPlacement(next,'front','text')));
+  assert.deepEqual(graphicPlacement(next,'rear','text'),graphicPlacement(old,'rear','text'));
+  assert.deepEqual(graphicPlacement(next,'front','image'),graphicPlacement(old,'front','image'));
+  assert.match(next.notes,/Ant scritta: 2900\/2490 ×1.4/);
+  assert.equal(graphicPlane('rear',{x:2000,y:2600}).name,'portellone');
+  assert.equal(graphicPlane('front',{x:5600,y:1600}).name,'tetto');
+  assert.equal(clampPlacement({x:-10,y:10000,scale:99}).scale,2.7);
+  const box={x:124,y:496,width:8600,height:4700};
+  const pt=screenToGraphicPoint(500,350,{left:70,top:15,width:860,height:670},box);
+  assert.deepEqual(pt,{x:4424,y:2846});
+  const panel=fs.readFileSync(path.join(root,'ui/CityGraphicPanel.jsx'),'utf8');
+  assert.doesNotMatch(panel,/type="range"/);
+  assert.match(panel,/Carica immagine o logo/);
 });
