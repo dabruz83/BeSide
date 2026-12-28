@@ -212,3 +212,20 @@ test('original shadow is rendered underneath only the four rear exports without 
   assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(png.readUInt32BE(16),1800);assert.equal(png.readUInt32BE(20),1100);
 });
+
+test('Showroom has its own background, plus separate silhouette and ground for both views', () => {
+  const showroom = path.join(__dirname, 'public/assets/vehicles/showroom');
+  const bg = fs.readFileSync(path.join(showroom, 'premium.webp'));
+  assert.equal(bg.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bg.toString('ascii', 8, 12), 'WEBP');
+  for (const view of ['front','rear']) for (const suffix of ['mask','shadow']) {
+    const png = fs.readFileSync(path.join(showroom, `city-${view}-${suffix}.png`));
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),1800);
+    assert.equal(png.readUInt32BE(20),1100);
+    assert.equal(png[25],6); // RGBA, alpha is essential
+  }
+  const renderer = fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
+  assert.match(renderer,/backgroundImage:.*premium\.webp/);
+  assert.match(renderer,/mask=\{showroom \?/);
+});

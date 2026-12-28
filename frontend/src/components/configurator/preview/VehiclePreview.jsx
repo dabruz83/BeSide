@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
-import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer, getCityCarGroundShadow } from '../data/cityCarRenderAssets';
+import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer } from '../data/cityCarRenderAssets';
 
 /**
  * VehiclePreview - Componente SVG interattivo per l'anteprima veicolo
@@ -31,20 +31,32 @@ export const VehiclePreview = ({
   }
   if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || isCommercial(vehicleType)) {
     const commercial = isCommercial(vehicleType);
-    const groundShadow = commercial ? null : getCityCarGroundShadow(view,viewAsset);
+    // City Car original PNGs include portions of a white stage; isolate the
+    // vehicle using the original PSD silhouette and render the ground separately.
+    // Other vehicles retain their approved preview until showroom-ready assets exist.
+    const showroom = !commercial;
+    const showroomRoot = '/assets/vehicles/showroom';
+    const groundShadow = showroom ? `${showroomRoot}/city-${view}-shadow.png` : null;
+    const silhouetteId = `${idPrefix}-silhouette`;
     const { width, height } = commercial ? COMMERCIAL_CANVAS : CITY_CAR_CANVAS;
     const viewBox= commercial ? [0,0,width,height] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
-      <div className="absolute inset-0 min-w-0 overflow-hidden bg-white">
+      <div className="absolute inset-0 min-w-0 overflow-hidden bg-white"
+        style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium.webp)`, backgroundSize:'100% 100%', backgroundRepeat:'no-repeat' } : undefined}>
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
-          <defs><clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath></defs>
+          <defs>
+            <clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath>
+            {showroom && <mask id={silhouetteId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
+              <image href={`${showroomRoot}/city-${view}-mask.png`} {...frame} />
+            </mask>}
+          </defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
-          <image href={viewAsset} {...frame} />
+          <image href={viewAsset} {...frame} mask={showroom ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
             if (typeof layer === 'string') {
               // Original tint PNGs encode transmission as grayscale, with opaque interiors.
