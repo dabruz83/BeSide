@@ -5,6 +5,8 @@ from typing import Literal, Optional
 from datetime import datetime, timezone
 import re
 import uuid
+import secrets
+from pymongo import ReturnDocument
 
 VehicleId = Literal["city", "suv", "wagon", "minivan", "commercial_compact", "commercial_large", "commercial_flatbed"]
 ServiceId = Literal["full_wrap", "cofano", "tetto", "specchietti", "porte_fiancate", "parte_inferiore", "fari_anteriori", "graphics", "vetri", "fari"]
@@ -139,6 +141,68 @@ def build_wrap_pricing_router(db, require_company_roles):
         record={**data.model_dump(exclude={"expected_estimate","consent"}),"request_id":request_id,
             "company_id":user["company_id"],"created_at":datetime.now(timezone.utc).isoformat(),"status":"new","estimate":calculated}
         await db.wrap_quote_requests.insert_one(record)
+        return {"request_id":request_id,"status":"new"}
+
+    @router.get("/publication")
+    async def publication(user=Depends(require_company_roles("owner", "admin"))):
+        doc = await db.wrap_price_lists.find_one({"_id":user["company_id"]},{"public_token":1,"public_name":1,"public_enabled":1})
+        return {"token":(doc or {}).get("public_token"),"name":(doc or {}).get("public_name",""),"enabled":(doc or {}).get("public_enabled",False)}
+
+    class Publication(BaseModel):
+        name: str = Field(min_length=1,max_length=100)
+        enabled: bool
+
+    @router.put("/publication")
+    async def publish(data: Publication,user=Depends(require_company_roles("owner","admin"))):
+        name=data.name.strip()
+        if not name:
+            raise HTTPException(422,"Nome obbligatorio")
+        doc=await db.wrap_price_lists.find_one_and_update({"_id":user["company_id"]},
+            {"$set":{"public_name":name,"public_enabled":data.enabled},
+             "$setOnInsert":{"manufacturers":PriceList().manufacturers,"entries":[]}},
+            upsert=True,return_document=ReturnDocument.AFTER)
+        if not doc.get("public_token"):
+            await db.wrap_price_lists.update_one({"_id":user["company_id"],"public_token":{"$exists":False}},{"$set":{"public_token":secrets.token_urlsafe(24)}})
+            doc=await db.wrap_price_lists.find_one({"_id":user["company_id"]})
+        return {"token":doc["public_token"],"name":name,"enabled":data.enabled}
+
+    async def public_list(token):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{32}",token):
+            raise HTTPException(404,"Configuratore non disponibile")
+        doc=await db.wrap_price_lists.find_one({"public_token":token,"public_enabled":True})
+        if not doc:
+            raise HTTPException(404,"Configuratore non disponibile")
+        return doc
+
+    @router.get("/public/{token}")
+    async def public_prices(token: str):
+        doc=await public_list(token)
+        return {"name":doc["public_name"],"manufacturers":doc.get("manufacturers",[]),"entries":doc.get("entries",[])}
+
+    @router.post("/public/{token}/estimate")
+    async def public_estimate(token: str,data: EstimateInput):
+        doc=await public_list(token)
+        return estimate_prices(data,doc.get("entries",[]))
+
+    @router.post("/public/{token}/requests",status_code=201)
+    async def public_request(token: str,data: QuoteRequest):
+        doc=await public_list(token)
+        if not data.consent or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",data.email):
+            raise HTTPException(422,"Email o consenso mancanti")
+        calculated=estimate_prices(data,doc.get("entries",[]))
+        if {k:calculated[k] for k in ("mode","min_cents","max_cents")} != data.expected_estimate.model_dump():
+            raise HTTPException(409,"Listino aggiornato. Controlla il totale.")
+        # Atomic per-publication hourly quota; no client-supplied tenant identifier.
+        hour=datetime.now(timezone.utc).strftime("%Y%m%d%H")
+        quota=await db.wrap_price_lists.update_one({"_id":doc["_id"],"public_enabled":True,"public_token":token,
+            "$or":[{"public_quota.hour":{"$ne":hour}},{"public_quota.count":{"$lt":30}}]},
+            [{"$set":{"public_quota":{"hour":hour,"count":{"$cond":[{"$eq":["$public_quota.hour",hour]},{"$add":["$public_quota.count",1]},1]}}}}])
+        if not quota.matched_count:
+            raise HTTPException(429,"Limite richieste raggiunto. Riprova più tardi.")
+        request_id="wrap_"+uuid.uuid4().hex
+        await db.wrap_quote_requests.insert_one({**data.model_dump(exclude={"expected_estimate","consent"}),
+            "request_id":request_id,"company_id":doc["_id"],"created_at":datetime.now(timezone.utc).isoformat(),
+            "status":"new","estimate":calculated,"source":"public"})
         return {"request_id":request_id,"status":"new"}
 
     @router.get("/requests")
