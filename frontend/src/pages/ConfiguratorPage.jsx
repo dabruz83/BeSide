@@ -1,5 +1,5 @@
 import { WrapConfigurator } from '@/components/configurator/WrapConfigurator';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
 export const ConfiguratorPage = () => (
   <div>
@@ -10,4 +10,8 @@ export const ConfiguratorPage = () => (
   </div>
 );
 
+export const PublicConfiguratorPage = () => {
+  const {token}=useParams();
+  return <WrapConfigurator key={token} publicToken={token}/>;
+};
 export default ConfiguratorPage;
