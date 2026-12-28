@@ -16,7 +16,7 @@ export const Step6_Summary = ({
   onGdprChange,
   estimate,
   saving,
-  onSendQuote
+  onSendQuote, publicMode = false, submitted = false
 }) => {
 
   const vehicle = VEHICLES[state.vehicle];
@@ -165,7 +165,7 @@ export const Step6_Summary = ({
           whileTap={{ scale: 0.99 }}
         >
           <Send className="w-4 h-4" />
-          {saving?'Elaborazione…':estimate?.mode==='fixed'?'Salva e invia preventivo':'Richiedi preventivo'}
+          {submitted?'Richiesta ricevuta':saving?'Elaborazione…':publicMode?'Invia richiesta':estimate?.mode==='fixed'?'Salva e invia preventivo':'Richiedi preventivo'}
         </motion.button>
       </div>
     </motion.div>
