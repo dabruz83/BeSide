@@ -44,3 +44,9 @@ write('shadow-black.png',(x,y)=>{
 write('microflakes.png',(x,y)=>{
  const a=noise(x,y);return a>.975?230:a<.02?43:125+24*(a-.5);
 });
+
+// Metallic flake tile: dense, varied micro-particles with sparse bright glints.
+write('microflakes-v2.png',(x,y)=>{
+ const a=noise(x,y), b=noise(x+193,y+431);
+ return a>.94?220+35*b:a<.09?45+32*b:96+66*b;
+});

@@ -34,6 +34,33 @@ export const CITY_CAR_GRAPHICS = [
   ...Array.from({ length: 6 }, (_, i) => graphic(`side-${i+1}`, ['front', 'rear'])),
   ...['esagoni', 'pneumatico', 'stella', 'striscia-singola', 'striscia-doppia', 'doppia-striscia-lato'].map(id => graphic(id, ['front'])),
 ];
+const graphicNames = {
+  'side-1':'Fiancata 1','side-2':'Fiancata 2','side-3':'Fiancata 3','side-4':'Fiancata 4','side-5':'Fiancata 5','side-6':'Fiancata 6',
+  esagoni:'Esagoni',pneumatico:'Battistrada',stella:'Stella','striscia-singola':'Striscia singola',
+  'striscia-doppia':'Doppia striscia','doppia-striscia-lato':'Doppia striscia laterale',rombi:'Rombi',
+};
+export const GRAPHIC_PRESETS = [...CITY_CAR_GRAPHICS.map(g=>({...g,label:graphicNames[g.id]})),{id:'rombi',label:'Rombi',views:{front:true,rear:true}}];
+export const DEFAULT_CITY_GRAPHIC={preset:'',hex:'#151515',text:'',logo:null,positionX:0,positionY:0,scale:1};
+export function buildCityGraphic(selection={}) {
+  const g={...DEFAULT_CITY_GRAPHIC,...selection};
+  if(!g.logo?.data||g.logo.data.length>160000||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(g.logo.data))g.logo=null;
+  if(!/^#[0-9a-f]{6}$/i.test(g.hex))g.hex=DEFAULT_CITY_GRAPHIC.hex;
+  const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
+  const text=String(g.text||'').slice(0,40);
+  if(!preset&&!text.trim()&&!g.logo)return null;
+  const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Logo personalizzato':''].filter(Boolean).join(' · ');
+  return {...g,text,label,code:'city-graphics',notes:[label,'Colore grafica: '+g.hex,'Posizione: '+g.positionX+'/'+g.positionY+'; scala: '+g.scale,g.logo?'Logo: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
+}
+export function getCityGraphicOverlay(selection,view) {
+  if(!selection)return null;
+  const g=buildCityGraphic(selection);
+  if(!g)return null;
+  const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
+  if(!preset?.views[view]&&!g.text&&!g.logo)return null;
+  return {type:'city-graphic',graphic:g,motif:typeof preset?.views[view]==='string'?preset.views[view]:null,
+    diamonds:preset?.id==='rombi',mask:CITY_CAR_MASKS.full_wrap[view],source:CITY_CAR_WHITE_BASE[view]};
+}
+
 export const CITY_CAR_WHITE_BASE = {
   front: '/assets/vehicles/city-car/base/colors/Hatchback bianco.png',
   rear: '/assets/vehicles/city-car/base/colors/bianco-rear.png',
@@ -78,6 +105,7 @@ export function getCityCarWrapOverlays(zoneSelections = {}, view) {
     if(override) layers.push(override);
     else if((zoneId==='specchietti'||(brushedFull && zoneId==='cofano')) && full?.renderMode==='mask') layers.push(layerForVariant(zoneId,view,full));
   }
+  layers.push(getCityGraphicOverlay(zoneSelections.graphics,view));
   return layers.filter(Boolean);
 }
 
@@ -104,8 +132,10 @@ export function colorTransferForLayer({hex, finish, mirror, material}) {
     const b=flip?palette[2][k]:channel;
     const t=Math.max(0,Math.min(1,(l-.48)/.45));
     const diffuse=flip?a+(b-a)*t:channel;
-    const reflection=material?.kind==='pearl'&&palette?palette[1][k]:1;
-    return Math.min(1,diffuse*shade+(1-diffuse)*spec*reflection).toFixed(4);
+    const reflection=material?.kind==='pearl'&&material.reflection?parse(material.reflection)[k]:1;
+    const pearlTint=material?.kind==='pearl'?0.20*Math.pow(Math.max(0,(l-.40)/.60),1.6):0;
+    const body=diffuse*(1-pearlTint)+reflection*pearlTint;
+    return Math.min(1,body*shade+(1-body)*spec*reflection).toFixed(4);
   }).join(' '));
 }
 

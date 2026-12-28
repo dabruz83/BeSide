@@ -1,4 +1,7 @@
 import sys
+import base64
+import struct
+import zlib
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -103,6 +106,26 @@ class TestRoutes(unittest.TestCase):
         data={"vehicle":"commercial_large","lines":[line()]}
         self.assertEqual(self.client.post("/api/wrap-pricing/estimate",json=data).json()["min_cents"],150000)
         self.assertEqual(self.client.post("/api/wrap-pricing/estimate",json=data,headers={"company":"B"}).json()["min_cents"],99999)
+    def test_graphic_logo_attachment_tenant_isolation(self):
+        def chunk(tag,data):
+            return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+        raw=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"\x00\xff\x00\x00\xff"))+chunk(b"IEND",b"")
+        logo="data:image/png;base64,"+base64.b64encode(raw).decode()
+        data={"vehicle":"city","lines":[line(service="graphics",manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"quote"},"graphics_logo":logo}
+        r=self.client.post("/api/wrap-pricing/requests",json=data)
+        self.assertEqual(r.status_code,201,r.text)
+        rid=r.json()["request_id"]
+        response=self.client.get("/api/wrap-pricing/requests").json()[0]
+        self.assertTrue(response["has_graphics_logo"])
+        self.assertNotIn("graphics_logo",response)
+        url=f"/api/wrap-pricing/requests/{rid}/graphics-logo"
+        self.assertEqual(self.client.get(url).content,raw)
+        self.assertEqual(self.client.get(url,headers={"company":"B"}).status_code,404)
+        self.assertEqual(self.client.get(url,headers={"role":"viewer"}).status_code,403)
+        for invalid in ("data:image/svg+xml;base64,YQ==","data:image/png;base64,YQ=="):
+            self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"graphics_logo":invalid}).status_code,422)
+        self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"lines":[line()]}).status_code,422)
+
     def test_request_stale_price_and_tenant_isolation(self):
         data={"vehicle":"commercial_large","lines":[line(manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"fixed","min_cents":1}}
         self.assertEqual(self.client.post("/api/wrap-pricing/requests",json=data).status_code,409)

@@ -100,13 +100,13 @@ export const WrapConfigurator = ({ publicToken = null }) => {
     try {
       const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
         base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
-        graphics_notes:state.zoneSelections.graphics?.notes||'',consent:true};
+        graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:state.vehicle==='city_car'?state.zoneSelections.graphics?.logo?.data||'':'',consent:true};
       const {data:checked}=await axios.post(pricingUrl+'/estimate',{vehicle:payload.vehicle,lines});
       if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
         const {data}=await axios.get(pricingUrl);setPriceList(data);
         toast.info('Il listino è cambiato. Controlla il nuovo totale prima di proseguire.');return;
       }
-      if(publicToken || checked.mode!=='fixed'){
+      if(publicToken || checked.mode!=='fixed' || (state.vehicle==='city_car'&&state.zoneSelections.graphics)){
         await axios.post(pricingUrl+'/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
         if(publicToken)setSubmitted(true);
         toast.success(publicToken?'Richiesta ricevuta dall’installatore. Nessun pagamento effettuato.':'Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
@@ -196,7 +196,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
             onEmailChange={actions.setCustomerEmail}
             onGdprChange={actions.setGdprConsent}
             estimate={estimate}
-            saving={saving || pricingLoading || !['owner','admin','member'].includes(user?.role)}
+            saving={saving || pricingLoading || pricingError || submitted || (!publicToken && !['owner','admin','member'].includes(user?.role))}
             publicMode={Boolean(publicToken)} submitted={submitted}
             onSendQuote={handleSendQuote}
           />

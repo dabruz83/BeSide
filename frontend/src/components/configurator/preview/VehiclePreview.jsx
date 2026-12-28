@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
+import { CityCarGraphics } from './CityCarGraphics';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
 import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer, glassTintTransfer } from '../data/cityCarRenderAssets';
 
@@ -58,6 +59,7 @@ export const VehiclePreview = ({
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
           <image href={viewAsset} {...frame} mask={showroom ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
+            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height}/>;
             if (typeof layer === 'string') {
               const glassLevel = !commercial && layer.match(/\/tint\/vetri\/(?:front|rear)\/(5|15|20)\.png$/);
               if (glassLevel) {

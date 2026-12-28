@@ -15,7 +15,7 @@ export function FilmSurface({material,id,width,height,view,zone}) {
         <image href={texture.src} x="0" y="0" width={texture.size} height={texture.height||texture.size} preserveAspectRatio="none" />
       </pattern>}
     </defs>
-    {colors && <rect {...rect} fill={`url(#${id}-flip)`} opacity={material.amount} style={{mixBlendMode:kind==='flip'?'color':'soft-light'}} />}
+    {colors && <rect {...rect} fill={`url(#${id}-flip)`} opacity={material.amount} style={{mixBlendMode:kind==='flip'?'color':material.pearlBlend||'soft-light'}} />}
     {texture && <rect {...rect} fill={`url(#${id}-texture)`} opacity={texture.opacity} style={{mixBlendMode:texture.blend}} />}
   </>;
 }

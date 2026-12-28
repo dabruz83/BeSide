@@ -4,6 +4,11 @@ from pydantic import BaseModel, Field
 from typing import Literal, Optional
 from datetime import datetime, timezone
 import re
+import base64
+import binascii
+import struct
+import zlib
+from fastapi.responses import Response
 import json
 from pathlib import Path
 import uuid
@@ -68,8 +73,46 @@ class QuoteRequest(EstimateInput):
     booking_date: str = Field(default="", max_length=40)
     booking_time: str = Field(default="", max_length=40)
     graphics_notes: str = Field(default="", max_length=500)
+    graphics_logo: str = Field(default="", max_length=160000)
     consent: bool
     expected_estimate: EstimateTotal
+
+def decode_graphics_logo(data: str):
+    """Bounded PNG attachment; never execute or render untrusted SVG/HTML."""
+    prefix = "data:image/png;base64,"
+    if not data.startswith(prefix) or len(data)>160000:
+        raise HTTPException(422,"Logo PNG non valido")
+    try:
+        raw = base64.b64decode(data[len(prefix):],validate=True)
+        if raw[:8]!=b"\x89PNG\r\n\x1a\n" or len(raw)<45:
+            raise ValueError()
+        width,height=struct.unpack(">II",raw[16:24])
+        if not (1<=width<=512 and 1<=height<=512) or raw[12:16]!=b"IHDR":
+            raise ValueError()
+        pos=8
+        seen_data=False
+        while pos+12<=len(raw):
+            size=struct.unpack(">I",raw[pos:pos+4])[0]
+            end=pos+12+size
+            if end>len(raw) or zlib.crc32(raw[pos+4:end-4])!=(struct.unpack(">I",raw[end-4:end])[0]):
+                raise ValueError()
+            tag=raw[pos+4:pos+8]
+            if tag==b"IDAT":
+                seen_data=True
+            if tag==b"IEND":
+                if size==0 and end==len(raw) and seen_data:
+                    return raw
+                raise ValueError()
+            pos=end
+    except (ValueError,binascii.Error,struct.error):
+        pass
+    raise HTTPException(422,"Logo PNG non valido")
+
+def validate_graphics_logo(data: QuoteRequest):
+    if data.graphics_logo:
+        if data.vehicle!="city" or not any(line.service=="graphics" for line in data.lines):
+            raise HTTPException(422,"Il logo richiede una lavorazione grafica City Car")
+        decode_graphics_logo(data.graphics_logo)
 
 def estimate_prices(data: EstimateInput, entries: list[dict]):
     if len({line.service for line in data.lines}) != len(data.lines):
@@ -165,12 +208,14 @@ def build_wrap_pricing_router(db, require_company_roles):
         if not data.consent or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", data.email):
             raise HTTPException(422,"Email o consenso mancanti")
         doc = await db.wrap_price_lists.find_one({"_id":user["company_id"]},{"entries":1})
+        validate_graphics_logo(data)
         calculated=estimate_prices(data,(doc or {}).get("entries",[]))
         if {key:calculated[key] for key in ("mode","min_cents","max_cents")} != data.expected_estimate.model_dump():
             raise HTTPException(409,"Listino aggiornato. Controlla il totale.")
         request_id="wrap_"+uuid.uuid4().hex
         record={**data.model_dump(exclude={"expected_estimate","consent"}),"request_id":request_id,
             "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
+            "has_graphics_logo":bool(data.graphics_logo),
             "company_id":user["company_id"],"created_at":datetime.now(timezone.utc).isoformat(),"status":"new","estimate":calculated}
         await db.wrap_quote_requests.insert_one(record)
         return {"request_id":request_id,"status":"new"}
@@ -221,6 +266,7 @@ def build_wrap_pricing_router(db, require_company_roles):
         doc=await public_list(token)
         if not data.consent or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",data.email):
             raise HTTPException(422,"Email o consenso mancanti")
+        validate_graphics_logo(data)
         calculated=estimate_prices(data,doc.get("entries",[]))
         if {k:calculated[k] for k in ("mode","min_cents","max_cents")} != data.expected_estimate.model_dump():
             raise HTTPException(409,"Listino aggiornato. Controlla il totale.")
@@ -234,13 +280,22 @@ def build_wrap_pricing_router(db, require_company_roles):
         request_id="wrap_"+uuid.uuid4().hex
         await db.wrap_quote_requests.insert_one({**data.model_dump(exclude={"expected_estimate","consent"}),
             "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
+            "has_graphics_logo":bool(data.graphics_logo),
             "request_id":request_id,"company_id":doc["_id"],"created_at":datetime.now(timezone.utc).isoformat(),
             "status":"new","estimate":calculated,"source":"public"})
         return {"request_id":request_id,"status":"new"}
 
     @router.get("/requests")
     async def list_requests(user=Depends(require_company_roles("owner", "admin", "member"))):
-        return await db.wrap_quote_requests.find({"company_id":user["company_id"]},{"_id":0,"company_id":0}).sort("created_at",-1).limit(100).to_list(length=100)
+        return await db.wrap_quote_requests.find({"company_id":user["company_id"]},{"_id":0,"company_id":0,"graphics_logo":0}).sort("created_at",-1).limit(100).to_list(length=100)
+
+    @router.get("/requests/{request_id}/graphics-logo")
+    async def download_graphics_logo(request_id: str,user=Depends(require_company_roles("owner","admin","member"))):
+        doc=await db.wrap_quote_requests.find_one({"request_id":request_id,"company_id":user["company_id"]},{"graphics_logo":1})
+        if not doc or not doc.get("graphics_logo"):
+            raise HTTPException(404,"Logo non disponibile")
+        return Response(decode_graphics_logo(doc["graphics_logo"]),media_type="image/png",
+                        headers={"Content-Disposition":'attachment; filename="logo-anteprima.png"',"X-Content-Type-Options":"nosniff","Cache-Control":"no-store"})
 
     @router.patch("/requests/{request_id}/reviewed")
     async def mark_reviewed(request_id: str, user=Depends(require_company_roles("owner", "admin", "member"))):

@@ -31,7 +31,8 @@ const tiles = {
   matrix:{file:'matrix.png',size:126,swatchSize:29,opacity:0.72,blend:'overlay'},
   shadow:{file:'shadow-black.png',size:116,swatchSize:26,opacity:0.72,blend:'overlay',revision:2},
   pearl:{file:'microflakes.png',size:145,swatchSize:25,opacity:0.19,blend:'overlay'},
-  metallic:{file:'microflakes.png',size:145,swatchSize:25,opacity:0.34,blend:'overlay'},
+  pearlFine:{file:'microflakes-v2.png',size:650,swatchSize:26,opacity:0.25,blend:'overlay'},
+  metallic:{file:'microflakes-v2.png',size:820,swatchSize:30,opacity:0.72,blend:'overlay'},
 };
 function withTile(kind) {
   const tile=tiles[kind];
@@ -56,7 +57,11 @@ export function getFilmMaterial(variant={},view='front') {
   }
   if(finish==='perlescente'){
     const light=pearlReflections[code]||'#e4e6ed';
-    return {kind:'pearl',clearcoat,colors:view==='rear'?[light,hex,hex,light]:[hex,light,hex,light],amount:0.38,texture:withTile('pearl')};
+    const rgb=hex.match(/[0-9a-f]{2}/gi).map(c=>parseInt(c,16));
+    const pale=Math.min(...rgb)>165;
+    const secondary=pale?(code==='SP10'?'#f2c4dc':code==='SP240'?'#c3d9dc':'#c6cce9'):hex;
+    const colors=view==='rear'?[secondary,hex,light,hex]:[hex,light,hex,secondary];
+    return {kind:'pearl',clearcoat,colors,reflection:light,amount:pale?0.59:0.58,pearlBlend:pale?'multiply':'soft-light',texture:withTile('pearlFine')};
   }
   if(finish==='carbonio')return {kind:'texture',texture:withTile('carbon')};
   if(finish==='texture')return {kind:'texture',texture:withTile(code.startsWith('BR')?'brushed':code.startsWith('MX')?'matrix':'shadow')};
@@ -67,6 +72,11 @@ export function filmSwatchStyle(variant={}) {
   const material=getFilmMaterial(variant);
   const backgroundColor=variant.hex||'#4A4A55';
   const gloss='linear-gradient(145deg, rgba(255,255,255,.65) 0%, rgba(255,255,255,.22) 23%, transparent 36%, transparent 67%, rgba(255,255,255,.46) 76%, transparent 90%)';
+  if(material.kind==='pearl')return {
+    backgroundColor,backgroundImage:(material.clearcoat?gloss+', ':'')+'url("'+material.texture.src+'"), linear-gradient(125deg, '+material.colors.join(', ')+')',
+    backgroundSize:(material.clearcoat?'100% 100%, ':'')+material.texture.swatchSize+'px '+material.texture.swatchSize+'px, 100% 100%',
+    backgroundBlendMode:material.clearcoat?'screen, soft-light, normal':'soft-light, normal',
+  };
   if(material.colors)return {
     backgroundColor,backgroundImage:(material.clearcoat?gloss+', ':'')+'linear-gradient(125deg, '+material.colors.join(', ')+')',
   };

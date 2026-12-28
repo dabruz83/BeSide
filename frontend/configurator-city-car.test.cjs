@@ -156,7 +156,7 @@ test('material kinds and view-dependent palettes cover the catalog; generated te
     }
     if(v.finish==='perlescente')assert.equal(material.kind,'pearl');
   }
-  assert.equal(m.materialTextureUrls().length,5);
+  assert.equal(m.materialTextureUrls().length,6);
   for(const url of m.materialTextureUrls())assert.equal(fs.readFileSync(path.join(__dirname,'public',url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 });
 test('microtextures use comparable unit scale, directional brushing, and supergloss swatches', async()=>{
@@ -300,4 +300,45 @@ test('Manual tariff finish is a reusable dropdown, not a filtered text field', (
   assert.match(page,/<label>Finitura<select/);
   assert.doesNotMatch(page,/wrap-finishes/);
   assert.match(page,/FINISH_OPTIONS\.map/);
+});
+
+test('Metallic and pearl particles are visible at vehicle scale without changing pricing or matte surfaces',async()=>{
+  const {FILM_CATALOG_3M}=await load('data/filmCatalog3M.js');
+  const {getFilmMaterial,filmSwatchStyle}=await load('data/filmMaterials.js');
+  const {makeCityCarColorLayer,colorTransferForLayer}=await load('data/cityCarRenderAssets.js');
+  const v=code=>FILM_CATALOG_3M.find(p=>p.code==='2080-'+code);
+  for(const code of ['G203','M203','S363','HG212']){
+    const product=v(code),material=getFilmMaterial(product);
+    assert.equal(product.pricingFinish,'metallizzata');assert.equal(material.texture.file,'microflakes-v2.png');
+    assert.ok(material.texture.size>=650&&material.texture.opacity>=.65);
+    const layer=makeCityCarColorLayer('full_wrap','front',product.hex,product.surfaceFinish,product);
+    assert.equal(layer.finish,product.surfaceFinish);
+  }
+  const gloss=makeCityCarColorLayer('full_wrap','front',v('G203').hex,'lucida',v('G203'));
+  const matte=makeCityCarColorLayer('full_wrap','front',v('M203').hex,'opaca',v('M203'));
+  assert.notDeepEqual(colorTransferForLayer(gloss),colorTransferForLayer(matte));
+  const white=v('SP10'),perl=getFilmMaterial(white,'front');
+  assert.equal(perl.pearlBlend,'multiply');assert.notDeepEqual(perl.colors,getFilmMaterial(white,'rear').colors);
+  assert.match(filmSwatchStyle(white).backgroundImage,/microflakes-v2/);
+});
+test('Original motifs, text and graphic logos remain independent of full wrap and both views',async()=>{
+  const m=await load('data/cityCarRenderAssets.js');
+  const {applyZoneSelection,removeZoneSelection}=await load('utils/zoneSelections.js');
+  const {selectedServices,calculateManualPrice}=await load('utils/manualPricing.js');
+  const full={renderMode:'mask',hex:'#2233aa',finish:'lucida',manufacturer:'3M',series:'2080',code:'2080-G53'};
+  const g=m.buildCityGraphic({preset:'esagoni',hex:'#e0bb22',text:'My business ',logo:{name:'symbol.png',data:'data:image/png;base64,abc'}});
+  assert.equal(g.text,'My business ');
+  let state={vehicle:'city_car',zoneSelections:{full_wrap:full},zones:['full_wrap'],priceChoices:{}};
+  state=applyZoneSelection(state,'graphics',g);
+  assert.equal(state.zoneSelections.full_wrap,full);
+  assert.equal(m.getCityCarWrapOverlays(state.zoneSelections,'front').at(-1).motif,m.CITY_CAR_GRAPHICS.find(p=>p.id==='esagoni').views.front);
+  const rear=m.getCityCarWrapOverlays(state.zoneSelections,'rear').at(-1);
+  assert.equal(rear.motif,null);assert.equal(rear.type,'city-graphic');assert.equal(rear.graphic.logo,g.logo);
+  assert.equal(m.getCityGraphicOverlay({preset:'esagoni'},'rear'),null);
+  assert.equal(m.getCityGraphicOverlay({preset:'rombi'},'rear').diamonds,true);
+  assert.equal(m.getCityGraphicOverlay({preset:'side-1'},'rear').motif,m.CITY_CAR_GRAPHICS[0].views.rear);
+  assert.deepEqual(selectedServices(state).map(l=>l.service),['full_wrap','graphics']);
+  assert.equal(calculateManualPrice(state,{entries:[]}).mode,'quote');
+  state=removeZoneSelection(state,'graphics');assert.equal(state.zoneSelections.full_wrap,full);
+  assert.equal(m.getCityCarWrapOverlays(state.zoneSelections,'front').some(l=>l.type==='city-graphic'),false);
 });

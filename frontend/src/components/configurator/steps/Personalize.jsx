@@ -9,6 +9,7 @@ import { FILM_LIST } from '../data/films';
 import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
 import { getCityCarWrapOverlays, getCityCarGlassOverlays } from '../data/cityCarRenderAssets';
+import { CityGraphicPanel } from '../ui/CityGraphicPanel';
 import { VehiclePreview } from '../preview/VehiclePreview';
 import { BeforeAfterSlider } from '../preview/BeforeAfterSlider';
 import { PhotoMaskEditor } from '../preview/PhotoMaskEditor';
@@ -94,6 +95,7 @@ export const Personalize = ({
     ...zones.map(zone => ({id:zone.id,label:zone.label,configured:Boolean(zoneSelections[zone.id]),zone})),
     {id:'fari',label:'Fari posteriori',configured:Boolean(tinting.fari)},
     {id:'vetri',label:'Finestrini posteriori',configured:Boolean(tinting.vetri)},
+    {id:'graphics',label:'Grafiche e logo',configured:Boolean(zoneSelections.graphics)},
   ] : [];
   const changeZone = item => {
     setCurrentZone(item.id);
@@ -364,7 +366,7 @@ export const Personalize = ({
           </button>}
         </div>
       </div>}
-        {tintZone ? <div className="space-y-2">
+        {currentZone==='graphics' ? <CityGraphicPanel selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
           <div className="grid grid-cols-4 gap-1">
