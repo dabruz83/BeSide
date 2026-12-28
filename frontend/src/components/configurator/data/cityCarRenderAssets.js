@@ -112,11 +112,13 @@ export function colorTransferForLayer({hex, finish, mirror, material}) {
 // Optical preview, not a calibrated photometric model: transmitted detail
 // becomes darker with lower VLT, while bright surface reflections persist.
 export function glassTintTransfer(vlt) {
-  const transmission = [5,15,20].includes(Number(vlt)) ? Number(vlt)/100 : 0.20;
+  // Distinct display-space gains for 5%, 15% and 20% VLT. They
+  // approximate the optical difference without dimming the reflection term.
+  const transmittedGain = {5:0.045,15:0.23,20:0.43}[Number(vlt)] ?? 0.43;
   return Array.from({length:33},(_,i)=>{
     const l=i/32;
     const reflected=0.54*Math.pow(Math.max(0,(l-0.38)/0.62),1.55);
-    return Math.min(1,0.015+(0.08+1.35*transmission)*l+reflected).toFixed(4);
+    return Math.min(1,0.015+transmittedGain*l+reflected).toFixed(4);
   }).join(' ');
 }
 
