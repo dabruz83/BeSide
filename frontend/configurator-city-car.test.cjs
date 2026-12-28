@@ -236,12 +236,19 @@ test('Glass VLT preserves highlights and makes interior progressively darker', a
   for (const c of curves) {
     assert.equal(c.length,33);
     assert.ok(c.every((x,i)=>x>=0&&x<=1&&(!i||x>=c[i-1])));
-    assert.ok(c[28]>.40); // reflected bright surfaces remain visible even with 5% film
+    assert.ok(c[28]>.18); // reflected bright surfaces remain visible even with 5% film
     assert.ok(c[8]<.13); // dark cabin still dark
   }
-  // Enforce a visibly distinct midtone step in both adjacent VLT choices.
-  assert.ok(curves[1][16]-curves[0][16]>.08);
-  assert.ok(curves[2][16]-curves[1][16]>.08);
+  // 20% matches the previous 5% curve exactly, 15% is closer to it,
+  // and 5% is substantially darker while preserving the reflection shape.
+  for(let i=0;i<33;i++) {
+    const l=i/32;
+    const previous5=Math.min(1,0.015+0.045*l+0.54*Math.pow(Math.max(0,(l-0.38)/0.62),1.55));
+    assert.ok(Math.abs(curves[2][i]-previous5)<.000051);
+    assert.ok(Math.abs(curves[1][i]-previous5*.82)<.000051);
+    assert.ok(Math.abs(curves[0][i]-previous5*.45)<.000051);
+  }
+  assert.ok(curves[2][28]-curves[1][28]<curves[1][28]-curves[0][28]);
   const {CITY_CAR_MASKS} = await load('data/cityCarRenderAssets.js');
   assert.match(CITY_CAR_MASKS.full_wrap.rear,/rear-v2\.png$/);
 });
