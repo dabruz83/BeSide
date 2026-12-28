@@ -30,17 +30,19 @@ import { Step6_Summary } from './steps/Step6_Summary';
 import { CITY_CAR_BASE_COLORS } from './data/cityCarInteractiveAssets';
 import { getCityCarWrapOverlays, getCityCarGlassOverlays } from './data/cityCarRenderAssets';
 
-export const WrapConfigurator = () => {
-  const { state, canProceed, actions } = useConfigurator();
+export const WrapConfigurator = ({ publicToken = null }) => {
+  const { state, canProceed, actions } = useConfigurator(publicToken || 'professional');
+  const pricingUrl = API+'/wrap-pricing'+(publicToken ? '/public/'+encodeURIComponent(publicToken) : '');
+  const [submitted,setSubmitted]=useState(false);
   const {user}=useAuth();
   const [priceList,setPriceList]=useState(null);
   const [pricingLoading,setPricingLoading]=useState(true);
   const [pricingError,setPricingError]=useState(false);
   useEffect(()=>{
     let active=true;setPriceList(null);setPricingLoading(true);setPricingError(false);
-    axios.get(API+'/wrap-pricing').then(r=>{if(active)setPriceList(r.data);}).catch(()=>{if(active)setPricingError(true);}).finally(()=>{if(active)setPricingLoading(false);});
+    axios.get(pricingUrl).then(r=>{if(active)setPriceList(r.data);}).catch(()=>{if(active)setPricingError(true);}).finally(()=>{if(active)setPricingLoading(false);});
     return ()=>{active=false;};
-  },[user?.company_id]);
+  },[user?.company_id,pricingUrl]);
   const estimate=useMemo(()=>calculateManualPrice(state,priceList),[state,priceList]);
   const price=formatEstimate(estimate);
   const commercial=isCommercial(state.vehicle);
@@ -88,7 +90,7 @@ export const WrapConfigurator = () => {
 
   const [saving, setSaving] = useState(false);
   const handleSendQuote = async () => {
-    if (saving || pricingLoading || !['owner','admin','member'].includes(user?.role)) return;
+    if (saving || submitted || pricingLoading || pricingError || (!publicToken && !['owner','admin','member'].includes(user?.role))) return;
     if (!state.gdprConsent || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.customerEmail)) {
       toast.error('Inserisci una email valida e conferma il consenso.'); return;
     }
@@ -99,14 +101,15 @@ export const WrapConfigurator = () => {
       const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
         base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
         graphics_notes:state.zoneSelections.graphics?.notes||'',consent:true};
-      const {data:checked}=await axios.post(API+'/wrap-pricing/estimate',{vehicle:payload.vehicle,lines});
+      const {data:checked}=await axios.post(pricingUrl+'/estimate',{vehicle:payload.vehicle,lines});
       if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
-        const {data}=await axios.get(API+'/wrap-pricing');setPriceList(data);
+        const {data}=await axios.get(pricingUrl);setPriceList(data);
         toast.info('Il listino è cambiato. Controlla il nuovo totale prima di proseguire.');return;
       }
-      if(checked.mode!=='fixed'){
-        await axios.post(API+'/wrap-pricing/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
-        toast.success('Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
+      if(publicToken || checked.mode!=='fixed'){
+        await axios.post(pricingUrl+'/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
+        if(publicToken)setSubmitted(true);
+        toast.success(publicToken?'Richiesta ricevuta dall’installatore. Nessun pagamento effettuato.':'Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
         return;
       }
       const {data}=await axios.post(`${API}/jobs`,{
@@ -163,7 +166,7 @@ export const WrapConfigurator = () => {
           onResetZone={actions.resetZone}
           onResetAll={actions.resetCustomization}
           price={price}
-          photoAiEndpoint={`${API}/configurator/photo-ai/preview`}
+          photoAiEndpoint={publicToken ? null : `${API}/configurator/photo-ai/preview`}
         />;
       case 3:
         if(commercial)return <div className="space-y-2 text-white"><h2 className="text-xl font-semibold">Oscuramento</h2><p className="text-sm text-[#AAA]">Le maschere dedicate per i veicoli commerciali non sono ancora disponibili. Prosegui con la prenotazione.</p></div>;
@@ -194,6 +197,7 @@ export const WrapConfigurator = () => {
             onGdprChange={actions.setGdprConsent}
             estimate={estimate}
             saving={saving || pricingLoading || !['owner','admin','member'].includes(user?.role)}
+            publicMode={Boolean(publicToken)} submitted={submitted}
             onSendQuote={handleSendQuote}
           />
         );
@@ -225,6 +229,7 @@ export const WrapConfigurator = () => {
                 style={{ fontFamily: 'Barlow Condensed, sans-serif' }}
               >
                 WRAP<span className="text-[#E0B840]">CONFIG</span>
+                {publicToken && <span className="block text-sm break-words">{priceList?.name}</span>}
               </h1>
             </div>
 
@@ -329,7 +334,7 @@ export const WrapConfigurator = () => {
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {renderStep()}
+                  {publicToken && pricingError ? <p className="text-white">Configuratore non disponibile.</p> : renderStep()}
                   {state.step >= 2 && <PriceSelectionPanel state={state} priceList={priceList} estimate={estimate} onSelect={actions.setPriceChoice} loading={pricingLoading} error={pricingError}/>}
                 </motion.div>
               </AnimatePresence>
