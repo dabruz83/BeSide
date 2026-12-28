@@ -229,3 +229,24 @@ test('Showroom has its own background, plus separate silhouette and ground for b
   assert.match(renderer,/backgroundImage:.*premium-depth\.webp/);
   assert.match(renderer,/mask=\{showroom \?/);
 });
+
+test('Glass VLT preserves highlights and makes interior progressively darker', async () => {
+  const {glassTintTransfer} = await load('data/cityCarRenderAssets.js');
+  const curves=[5,15,20].map(v=>glassTintTransfer(v).split(' ').map(Number));
+  for (const c of curves) {
+    assert.equal(c.length,33);
+    assert.ok(c.every((x,i)=>x>=0&&x<=1&&(!i||x>=c[i-1])));
+    assert.ok(c[28]>.40); // reflected bright surfaces remain visible even with 5% film
+    assert.ok(c[8]<.12); // dark cabin still dark
+  }
+  assert.ok(curves[0][16]<curves[1][16]&&curves[1][16]<curves[2][16]);
+  const {CITY_CAR_MASKS} = await load('data/cityCarRenderAssets.js');
+  assert.match(CITY_CAR_MASKS.full_wrap.rear,/rear-v2\.png$/);
+});
+test('Refined rear windshield shape is present for all VLT levels', () => {
+  const shape=fs.readFileSync(path.join(__dirname,'public/assets/vehicles/city-car/v1/tint/vetri/rear/glass-v2.png'));
+  assert.equal(shape.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  const renderer=fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
+  assert.match(renderer,/glass-v2\.png/);
+  assert.match(renderer,/href=\{glassShape\}/);
+});

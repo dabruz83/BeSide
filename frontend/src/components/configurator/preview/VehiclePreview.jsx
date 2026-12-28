@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
-import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer } from '../data/cityCarRenderAssets';
+import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer, glassTintTransfer } from '../data/cityCarRenderAssets';
 
 /**
  * VehiclePreview - Componente SVG interattivo per l'anteprima veicolo
@@ -59,8 +59,30 @@ export const VehiclePreview = ({
           <image href={viewAsset} {...frame} mask={showroom ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
             if (typeof layer === 'string') {
-              // Original tint PNGs encode transmission as grayscale, with opaque interiors.
-              // Multiply preserves underlying optical details and uses the original PNG alpha at edges.
+              const glassLevel = !commercial && layer.match(/\/tint\/vetri\/(?:front|rear)\/(5|15|20)\.png$/);
+              if (glassLevel) {
+                const glassMask = `${idPrefix}-glass-mask-${index}`;
+                const glassFilter = `${idPrefix}-glass-filter-${index}`;
+                const curve = glassTintTransfer(Number(glassLevel[1]));
+                const glassShape = view === 'rear' ? '/assets/vehicles/city-car/v1/tint/vetri/rear/glass-v2.png' : layer;
+                return <g key={layer}>
+                  <defs>
+                    <mask id={glassMask} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
+                      <image href={glassShape} {...frame} />
+                    </mask>
+                    <filter id={glassFilter} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+                      <feComponentTransfer>
+                        <feFuncR type="table" tableValues={curve} />
+                        <feFuncG type="table" tableValues={curve} />
+                        <feFuncB type="table" tableValues={curve} />
+                      </feComponentTransfer>
+                    </filter>
+                  </defs>
+                  <g mask={`url(#${glassMask})`}>
+                    <image href={viewAsset} {...frame} filter={`url(#${glassFilter})`} />
+                  </g>
+                </g>;
+              }
               const isTint = /\/tint\/(vetri|fari)\//.test(layer);
               return <image key={layer} href={layer} {...frame} style={isTint ? { mixBlendMode: 'multiply' } : undefined} />;
             }

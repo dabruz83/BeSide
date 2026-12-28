@@ -15,7 +15,7 @@ export const CITY_CAR_VIEW_BOX = {
 const root = '/assets/vehicles/city-car/v1';
 const mask = (zone, view) => `${root}/masks/${zone}/${view}.png`;
 export const CITY_CAR_MASKS = {
-  full_wrap: { front: mask('body-only', 'front'), rear: mask('body-only', 'rear') },
+  full_wrap: { front: mask('body-only', 'front'), rear: `${root}/masks/body-only/rear-v2.png` },
   cofano: { front: mask('cofano', 'front') },
   specchietti: { front: mask('specchietti', 'front'), rear: mask('specchietti', 'rear') },
   tetto: { front: mask('tetto', 'front'), rear: mask('tetto', 'rear') },
@@ -27,7 +27,7 @@ const tint = (zone, level) => ({
 // VLT (visible light transmission), not percentage of darkening.
 export const CITY_CAR_GLASS = { v5: tint('vetri', 5), v15: tint('vetri', 15), v20: tint('vetri', 20) };
 // Original rear lamp PNGs: front/rear identify camera perspective, not lamp location.
-// These and CITY_CAR_GLASS are composited directly with their original alpha, without recoloring.
+// Lamps keep their original multiply blend. Glass uses its original alpha as a mask.
 export const CITY_CAR_LIGHTS = Object.fromEntries([25, 35, 50].map(n => [n, tint('fari', n)]));
 const graphic = (id, views) => ({ id, views: Object.fromEntries(views.map(view => [view, `${root}/graphics/${id}/${view}.png`])) });
 export const CITY_CAR_GRAPHICS = [
@@ -107,6 +107,17 @@ export function colorTransferForLayer({hex, finish, mirror, material}) {
     const reflection=material?.kind==='pearl'&&palette?palette[1][k]:1;
     return Math.min(1,diffuse*shade+(1-diffuse)*spec*reflection).toFixed(4);
   }).join(' '));
+}
+
+// Optical preview, not a calibrated photometric model: transmitted detail
+// becomes darker with lower VLT, while bright surface reflections persist.
+export function glassTintTransfer(vlt) {
+  const transmission = [5,15,20].includes(Number(vlt)) ? Number(vlt)/100 : 0.20;
+  return Array.from({length:33},(_,i)=>{
+    const l=i/32;
+    const reflected=0.54*Math.pow(Math.max(0,(l-0.38)/0.62),1.55);
+    return Math.min(1,0.015+(0.08+1.35*transmission)*l+reflected).toFixed(4);
+  }).join(' ');
 }
 
 export function getCityCarGlassOverlays(tinting, view) {
