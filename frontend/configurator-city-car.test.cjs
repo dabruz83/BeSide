@@ -411,3 +411,17 @@ test('Rotation is surface-local, persists independently and rotates the selectio
     assert.ok(Math.abs(Math.hypot(h.top.x-h.handle.x,h.top.y-h.handle.y)-300)<1e-6);
   }
 });
+
+test('Base color and personalization share a neutral floor continuation and one inset separator', async () => {
+  const {previewFloorStyle, PREVIEW_TOOL_DIVIDER, PREVIEW_TOOL_BUTTON}=await load('ui/previewChrome.js');
+  assert.match(previewFloorStyle(true).background,/linear-gradient/);
+  assert.match(previewFloorStyle(true,true).background,/linear-gradient/);
+  assert.notEqual(previewFloorStyle(true).background,previewFloorStyle(true,true).background);
+  assert.match(PREVIEW_TOOL_DIVIDER,/mx-3 border-t/);
+  assert.match(PREVIEW_TOOL_BUTTON,/bg-transparent text-\[#282522\]/);
+  for (const file of ['WrapConfigurator.jsx','steps/Personalize.jsx']) {
+    const source=fs.readFileSync(path.join(root,file),'utf8');
+    assert.match(source,/style=\{[^\n]*previewFloorStyle\(/);
+    assert.equal((source.match(/\$\{(?:isBaseColorStep \? )?PREVIEW_TOOL_DIVIDER/g)||[]).length,1);
+  }
+});

@@ -14,6 +14,7 @@ import { CityGraphicPanel } from '../ui/CityGraphicPanel';
 import { VehiclePreview } from '../preview/VehiclePreview';
 import { BeforeAfterSlider } from '../preview/BeforeAfterSlider';
 import { PhotoMaskEditor } from '../preview/PhotoMaskEditor';
+import { previewFloorStyle, PREVIEW_TOOL_DIVIDER, PREVIEW_TOOL_BUTTON } from '../ui/previewChrome';
 
 export const Personalize = ({
   vehicle,
@@ -207,7 +208,7 @@ export const Personalize = ({
       animate={{ opacity: 1, y: 0 }}
       className="wrap-layout grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
     >
-      <section className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
+      <section className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#938c86] bg-[#aaa49f] shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
         <div className={`wrap-preview-image relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[4/3] lg:aspect-[16/10]" : "aspect-[4/3] lg:aspect-[16/10]"}`}>
           {uploadedPhoto ? (
             <div className="relative h-full w-full bg-white">
@@ -226,32 +227,34 @@ export const Personalize = ({
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-2 text-xs text-[#333]">
+        <div style={previewFloorStyle(cityCar && !uploadedPhoto, !compare)} className="px-1 text-[#282522]">
+        <div className={`flex flex-wrap items-center justify-between gap-1 px-1 py-2 text-xs ${PREVIEW_TOOL_DIVIDER}`}>
           <div className="flex gap-2">
             {['front', 'rear'].map((candidate) => (
               <button
                 key={candidate}
                 type="button"
                 onClick={() => { resetZoom(); onViewChange(candidate); }}
-                className={`rounded-lg px-3 py-1.5 transition ${view === candidate ? 'bg-[#E0B840] text-[#0D0D1A]' : 'bg-[#F3F3F3] text-[#555]'}`}
+                className={`rounded-lg px-3 py-1.5 transition ${view === candidate ? 'border border-transparent bg-[#E0B840] text-[#0D0D1A]' : PREVIEW_TOOL_BUTTON}`}
               >
                 {candidate === 'front' ? 'Anteriore' : 'Posteriore'}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => window.confirm('Rimuovere tutte le personalizzazioni?') && onResetAll()} className="flex items-center gap-1 rounded-lg bg-[#F3F3F3] px-3 py-1.5 hover:bg-[#E0B840]/20">
+          <button type="button" onClick={() => window.confirm('Rimuovere tutte le personalizzazioni?') && onResetAll()} className={`flex items-center gap-1 px-3 py-1.5 ${PREVIEW_TOOL_BUTTON}`}>
             <RotateCcw className="h-4 w-4" /> Ripristina
           </button>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E6E6E6] bg-white px-2 py-1.5">
-          {!uploadedPhoto && !compare && <button type="button" onClick={navigation.toggleZoom} className="rounded border px-2 py-1 text-xs text-[#333]">{zoom>1 ? "Ripristina zoom" : "Zoom 2×"}</button>}
-          <span className="hidden landscape:inline text-xs font-semibold text-[#333]">{price}</span>
+        <div className="flex flex-wrap items-center justify-between gap-1 px-4 pb-2 pt-0.5">
+          {!uploadedPhoto && !compare && <button type="button" onClick={navigation.toggleZoom} className={`px-2 py-1 text-xs ${PREVIEW_TOOL_BUTTON}`}>{zoom>1 ? "Ripristina zoom" : "Zoom 2×"}</button>}
+          <span className="hidden landscape:inline text-xs font-semibold text-[#282522]">{price}</span>
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
-          <button type="button" onClick={() => photoInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-[#D0A92E] px-3 py-2 text-xs font-semibold text-[#8A6A00] transition hover:bg-[#E0B840]/15">
+          <button type="button" onClick={() => photoInputRef.current?.click()} className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold ${PREVIEW_TOOL_BUTTON}`}>
             <ImagePlus className="h-4 w-4" /> Carica la tua foto
           </button>
-          {!uploadedPhoto && overlays.length > 0 && <button type="button" onClick={() => setCompare(value => !value)} className="rounded-lg border px-3 py-2 text-xs text-[#555]">{compare ? 'Chiudi confronto' : 'Prima / Dopo'}</button>}
-          {uploadedPhoto && <button type="button" onClick={clearUploadedPhoto} className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs text-[#666] hover:bg-[#F3F3F3]"><X className="h-4 w-4" /> Torna al configuratore 2D</button>}
+          {!uploadedPhoto && overlays.length > 0 && <button type="button" onClick={() => setCompare(value => !value)} className={`px-3 py-2 text-xs ${PREVIEW_TOOL_BUTTON}`}>{compare ? 'Chiudi confronto' : 'Prima / Dopo'}</button>}
+          {uploadedPhoto && <button type="button" onClick={clearUploadedPhoto} className={`inline-flex items-center gap-1 px-3 py-2 text-xs ${PREVIEW_TOOL_BUTTON}`}><X className="h-4 w-4" /> Torna al configuratore 2D</button>}
+        </div>
         </div>
       </section>
 

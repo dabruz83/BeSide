@@ -12,6 +12,7 @@ import { useConfigurator } from './hooks/useConfigurator';
 // UI Components
 import { StepIndicator } from './ui/StepIndicator';
 import { PriceTag } from './ui/PriceTag';
+import { previewFloorStyle, PREVIEW_TOOL_DIVIDER, PREVIEW_TOOL_BUTTON } from './ui/previewChrome';
 
 // Preview
 import { VehiclePreview } from './preview/VehiclePreview';
@@ -276,7 +277,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   className={`rounded-2xl border overflow-hidden ${isBaseColorStep
-                    ? 'border-[#D9D9D9] bg-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]'
+                    ? 'border-[#938c86] shadow-[0_16px_40px_rgba(0,0,0,0.22)]'
                     : 'border-[#1A1A2E] bg-[#0A0A12]'}`}
                 >
                   {/* Preview container */}
@@ -296,18 +297,18 @@ export const WrapConfigurator = ({ publicToken = null }) => {
                     />
                   </div>
 
-                  {/* Preview controls */}
-                  <div className={`flex items-center justify-between border-t px-4 py-3 ${isBaseColorStep
-                    ? 'border-[#E6E6E6] bg-white text-[#333]'
-                    : 'border-[#1A1A2E] bg-[#13131F]'}`}>
-                    <span className={`text-xs ${isBaseColorStep ? 'text-[#555]' : 'text-[#AAA]'}`}>
+                  {/* Preview controls: continue the floor under the image. */}
+                  <div style={isBaseColorStep ? previewFloorStyle(state.vehicle === 'city_car') : undefined}
+                    className={isBaseColorStep ? 'px-1 text-[#282522]' : 'border-t border-[#1A1A2E] bg-[#13131F]'}>
+                  <div className={`flex items-center justify-between px-3 py-3 ${isBaseColorStep ? PREVIEW_TOOL_DIVIDER : ''}`}>
+                    <span className={`text-xs ${isBaseColorStep ? 'text-[#282522]' : 'text-[#AAA]'}`}>
                       Vista: {previewView === 'rear' ? '3/4 Posteriore' : '3/4 Anteriore'}
                     </span>
                     
                     <motion.button
                       onClick={togglePreviewView}
                       className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors ${isBaseColorStep
-                        ? 'bg-[#F3F3F3] text-[#333] hover:bg-[#E0B840]/20'
+                        ? PREVIEW_TOOL_BUTTON
                         : 'bg-[#1A1A2E] text-[#AAA] hover:text-white'}`}
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
@@ -315,6 +316,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
                       <RotateCcw className="w-4 h-4" />
                       Ruota
                     </motion.button>
+                  </div>
                   </div>
                 </motion.div>
               )}
