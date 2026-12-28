@@ -14,7 +14,7 @@ export const serviceId = value => Object.keys(aliases).find(key=>norm(key)===nor
 export const entryKey=e=>JSON.stringify([e.manufacturer,e.series||'',e.finish||'']);
 export function selectedServices(state) {
   const services=Object.entries(state.zoneSelections||{}).filter(([id])=>SERVICE_LABELS[id]).map(([id,variant])=>({
-    service:id,finish:variant.finish||'',color:variant.label||variant.code||'',code:variant.code||'',
+    service:id,manufacturer:variant.manufacturer||'',series:variant.series||'',finish:variant.finish||'',color:variant.label||variant.code||'',code:variant.code||'',
   }));
   if(state.tinting?.vetri)services.push({service:'vetri',finish:'',color:state.tinting.vetri,code:state.tinting.vetri});
   if(state.tinting?.fari)services.push({service:'fari',finish:'',color:state.tinting.fari,code:state.tinting.fari});
@@ -22,14 +22,20 @@ export function selectedServices(state) {
 }
 export function priceOptions(priceList,vehicle,line) {
   return (priceList?.entries||[]).filter(e=>e.vehicle===VEHICLE_PRICE_IDS[vehicle]&&serviceId(e.service)===line.service
-    &&(!line.finish||norm(e.finish)===norm(line.finish)));
+    &&(!line.finish||norm(e.finish)===norm(line.finish))
+    &&(!line.manufacturer||norm(e.manufacturer)===norm(line.manufacturer))
+    &&(!line.series||norm(e.series)===norm(line.series)));
+}
+export function resolvePriceEntry(options,line,key) {
+  return options.find(e=>entryKey(e)===key) ||
+    (line.manufacturer && line.series ? (options.length===1 ? options[0] : options.find(e=>entryKey(e)===entryKey(line))) : null);
 }
 export function requestLines(state,priceList) {
   return selectedServices(state).map(line=>{
     const options=priceOptions(priceList,state.vehicle,line);
-    const chosen=options.find(e=>entryKey(e)===state.priceChoices?.[line.service]);
-    // Never auto-assign a manufacturer—even a single price row is not a verified match.
-    return {...line,manufacturer:chosen?.manufacturer||'',series:chosen?.series||'',finish:chosen?.finish||line.finish};
+    const chosen=resolvePriceEntry(options,line,state.priceChoices?.[line.service]);
+    // Auto-match only a known catalog identity; unverified legacy swatches still need an explicit selection.
+    return {...line,manufacturer:chosen?.manufacturer||line.manufacturer||'',series:chosen?.series||line.series||'',finish:chosen?.finish||line.finish};
   });
 }
 export function calculateManualPrice(state,priceList) {
@@ -56,3 +62,4 @@ export function formatEstimate(estimate) {
     default:return '—';
   }
 }
+

@@ -114,7 +114,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
       }
       const {data}=await axios.post(`${API}/jobs`,{
         client_name:state.customerEmail,client_email:state.customerEmail,
-        job_type:commercial?'wrap_commercial':state.film?.includes('ppf')?'ppf_partial':'wrap_decorative',
+        job_type:commercial?'wrap_commercial':lines.some(line=>line.series==='Protection Wrap Film')?'ppf_partial':'wrap_decorative',
         vehicle_type:commercial?'van':state.vehicle==='suv'?'suv':state.vehicle==='minibus'?'van':'sedan',
         vehicle_info:VEHICLES[state.vehicle]?.label||state.vehicle,
         quote_amount:checked.min_cents/100,hours_worked:0,materials_cost:0,is_quote:true,
@@ -156,7 +156,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
           tinting={state.tinting}
           onSelectVetri={actions.setTintingVetri}
           onSelectFari={actions.setTintingFari}
-          activeZone="specchietti"
+          activeZone="full_wrap"
           selectedFilm={state.film}
           selectedColor={state.filmColor}
           onViewChange={setPreviewView}
@@ -389,3 +389,4 @@ export const WrapConfigurator = ({ publicToken = null }) => {
 };
 
 export default WrapConfigurator;
+

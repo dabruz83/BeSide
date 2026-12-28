@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import axios from 'axios';
 import { ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
+import { CATALOG_SERIES, CATALOG_FINISHES } from '../data/filmCatalog3M';
 import { FILM_LIST } from '../data/films';
 import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
@@ -28,6 +29,7 @@ export const Personalize = ({
   price,
 }) => {
   const [finishFilter, setFinishFilter] = useState('all');
+  const [seriesFilter, setSeriesFilter] = useState('2080');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(true);
   const carouselRef = useRef(null);
@@ -75,13 +77,14 @@ export const Personalize = ({
   const selectedVariant = activeZoneData && zoneSelections[activeZoneData.id];
 
   const visibleVariants = useMemo(() => variants.filter((variant) => {
-    const matchesFinish = finishFilter === 'all' || variant.finish === finishFilter;
+    const matchesFinish = finishFilter === 'all' || variant.finish === finishFilter || variant.surfaceFinish === finishFilter;
+    const matchesSeries = (variant.series || 'legacy') === seriesFilter;
     const matchesView = Boolean(variant.views?.front || variant.views?.rear);
     const query = search.trim().toLowerCase();
-    return matchesView && matchesFinish && (!query || `${variant.label} ${variant.code}`.toLowerCase().includes(query));
-  }), [variants, finishFilter, search, view]);
+    return matchesView && matchesSeries && matchesFinish && (!query || `${variant.label} ${variant.code}`.toLowerCase().includes(query));
+  }), [variants, finishFilter, search, seriesFilter]);
 
-  useEffect(() => { if (carouselRef.current) carouselRef.current.scrollLeft = 0; }, [currentZone, finishFilter, search]);
+  useEffect(() => { if (carouselRef.current) carouselRef.current.scrollLeft = 0; }, [currentZone, finishFilter, search, seriesFilter]);
   const overlays = cityCar ? [...getCityCarWrapOverlays(zoneSelections, view), ...getCityCarGlassOverlays(tinting, view)] : [];
   const tintZone = currentZone === 'vetri' || currentZone === 'fari';
   const tintOptions = currentZone === 'vetri' ? TINTING_VETRI : TINTING_FARI;
@@ -324,7 +327,7 @@ export const Personalize = ({
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {!CITY_CAR_FULL_WRAP_AVAILABLE && <button type="button" disabled className="rounded-lg border border-[#2A2A3E] px-2 py-2 text-xs text-[#AAA]">Full wrap · in arrivo</button>}
         {zones.map((zone) => (
-          <button key={zone.id} type="button" onClick={() => { setCurrentZone(zone.id); if (!zone.variants.some(variant => variant.views?.[view])) onViewChange(view === 'front' ? 'rear' : 'front'); }} className={`flex min-w-0 items-center justify-between gap-1 rounded-lg border px-2 py-2 text-left text-xs ${currentZone === zone.id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}>
+          <button key={zone.id} type="button" onClick={() => { setCurrentZone(zone.id); if(zone.id === 'full_wrap' && seriesFilter === 'legacy') setSeriesFilter('2080'); if (!zone.variants.some(variant => variant.views?.[view])) onViewChange(view === 'front' ? 'rear' : 'front'); }} className={`flex min-w-0 items-center justify-between gap-1 rounded-lg border px-2 py-2 text-left text-xs ${currentZone === zone.id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}>
             <span>{zone.label}</span>
             <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
           </button>
@@ -344,14 +347,21 @@ export const Personalize = ({
           </div><p className="text-[10px] text-[#AAA]">Campioni indicativi · {currentZone === 'fari' ? 'codici asset originali; prezzo da listino.' : 'resa effettiva visibile sul veicolo.'}</p>
         </div> : <>
         <label className="mb-3 block text-xs text-[#AAA]">
+          Serie
+          <select value={seriesFilter} onChange={event=>{setSeriesFilter(event.target.value);setFinishFilter('all');}} className="mt-1 block w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-white">
+            {CATALOG_SERIES.filter(s=>currentZone!=='full_wrap'||s.id!=='legacy').map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+        {seriesFilter==='1080' && <p className="mb-2 text-xs text-[#AAA]">Serie storica: disponibilità da confermare con l’installatore.</p>}
+        <label className="mb-3 block text-xs text-[#AAA]">
           Finitura
           <div className="mt-1 flex flex-wrap gap-2">
-            {['all', 'lucida', 'opaca', 'metallizzata', 'satinata', 'perlescente'].map(f => <button key={f} type="button" disabled={f !== 'all' && !variants.some(v => v.finish === f)} onClick={() => setFinishFilter(f)} className={`rounded-lg border px-3 py-2 text-xs disabled:opacity-40 ${finishFilter === f ? 'bg-[#E0B840] text-[#0D0D1A]' : 'border-[#444] text-white'}`}>{f === 'all' ? 'Tutte' : FILM_LIST.find(film => film.id === f)?.label || f}</button>)}
+            {['all', ...Object.keys(CATALOG_FINISHES)].map(f => <button key={f} type="button" disabled={f !== 'all' && !variants.some(v => (v.series||'legacy')===seriesFilter&&(v.finish === f||v.surfaceFinish === f))} onClick={() => setFinishFilter(f)} className={`rounded-lg border px-3 py-2 text-xs disabled:opacity-40 ${finishFilter === f ? 'bg-[#E0B840] text-[#0D0D1A]' : 'border-[#444] text-white'}`}>{f === 'all' ? 'Tutte' : CATALOG_FINISHES[f] || f}</button>)}
           </div>
         </label>
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cerca nome o codice colore" className="mb-4 w-full rounded-lg border border-[#2A2A3E] bg-[#1A1A2E] px-3 py-2 text-sm text-white placeholder:text-[#666] outline-none focus:border-[#E0B840]" />
         <p className="mb-3 text-xs text-[#AAA]">
-          {selectedVariant ? <>Pellicola attiva: <span className="font-semibold text-[#E0B840]">{selectedVariant.label}</span> · codice {selectedVariant.code}</> : 'Seleziona una variante reale per la zona attiva.'}
+          {selectedVariant ? <>Pellicola attiva: <span className="font-semibold text-[#E0B840]">{selectedVariant.label}</span> · {selectedVariant.code} · {CATALOG_FINISHES[selectedVariant.surfaceFinish||selectedVariant.finish]||selectedVariant.finish}</> : 'Seleziona una variante reale per la zona attiva.'}
         </p>
 
         <div className="mb-2 rounded-xl border border-[#2A2A3E] bg-[#1A1A2E] p-2">
@@ -360,14 +370,17 @@ export const Personalize = ({
             {visibleVariants.map((variant) => {
               const isSelected = selectedVariant?.id === variant.id;
               return (
-                <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} title={`Codice ${variant.code}`} className={`group flex w-12 shrink-0 snap-start flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
-                  <span className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 bg-[#4A4A55] ${isSelected ? 'border-[#E0B840]' : 'border-transparent'}`}><span className="text-[9px] text-white" aria-hidden="true">{variant.code}</span></span>
-                  <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.finish}</span>
+                <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} aria-pressed={isSelected} title={`${variant.label} · ${variant.code} · ${CATALOG_FINISHES[variant.surfaceFinish||variant.finish]||variant.finish}`} className={`group flex w-20 shrink-0 snap-start flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
+                  <span className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 ${isSelected ? 'border-[#E0B840]' : 'border-white/30'}`} style={{background:variant.hex||'#4A4A55'}} />
+                  <span className="max-w-full truncate text-[10px] text-white">{variant.label}</span>
+                  <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.code}</span>
                 </button>
               );
             })}
           </div>
 
+          {seriesFilter!=='legacy' && <p className="text-[10px] text-[#AAA]">Colore su schermo indicativo; texture e cangianti non riproducibili fedelmente in 2D. Verificare su campione fisico.</p>}
+          {currentZone==='full_wrap' && <p className="text-[10px] text-[#AAA]">Il full wrap sostituisce le lavorazioni parziali, vetri e fari restano indipendenti.</p>}
           {visibleVariants.length === 0 && <p className="py-4 text-center text-xs text-[#777]">Nessuna variante reale corrisponde ai filtri selezionati.</p>}
         </div>
 
@@ -381,3 +394,4 @@ export const Personalize = ({
 };
 
 export default Personalize;
+

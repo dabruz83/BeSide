@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
-import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, colorMatrixForHex } from '../data/cityCarRenderAssets';
+import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer } from '../data/cityCarRenderAssets';
 
 /**
  * VehiclePreview - Componente SVG interattivo per l'anteprima veicolo
@@ -51,6 +51,7 @@ export const VehiclePreview = ({
             }
             const maskId = `${idPrefix}-mask-${index}`;
             const filterId = `${idPrefix}-film-${index}`;
+            const tables = commercial ? null : colorTransferForLayer(layer);
             return (
               <g key={`${layer.mask}-${index}`}>
                 <defs>
@@ -58,7 +59,12 @@ export const VehiclePreview = ({
                     <image href={layer.mask} {...frame} />
                   </mask>
                   <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-                    <feColorMatrix type="matrix" values={commercial ? commercialColorMatrix(layer.hex) : colorMatrixForHex(layer.hex)} />
+                    <feColorMatrix type="matrix" values={commercial ? commercialColorMatrix(layer.hex) : CITY_CAR_LUMA_MATRIX} />
+                    {!commercial && <feComponentTransfer>
+                      <feFuncR type="table" tableValues={tables[0]} />
+                      <feFuncG type="table" tableValues={tables[1]} />
+                      <feFuncB type="table" tableValues={tables[2]} />
+                    </feComponentTransfer>}
                   </filter>
                 </defs>
                 <image href={layer.source} {...frame} mask={`url(#${maskId})`} filter={`url(#${filterId})`} />
@@ -480,3 +486,4 @@ export const VehiclePreview = ({
 };
 
 export default VehiclePreview;
+

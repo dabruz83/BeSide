@@ -11,6 +11,7 @@ export const CITY_CAR_VIEW_BOX = {
 const root = '/assets/vehicles/city-car/v1';
 const mask = (zone, view) => `${root}/masks/${zone}/${view}.png`;
 export const CITY_CAR_MASKS = {
+  full_wrap: { front: mask('body-only', 'front'), rear: mask('body-only', 'rear') },
   cofano: { front: mask('cofano', 'front') },
   specchietti: { front: mask('specchietti', 'front'), rear: mask('specchietti', 'rear') },
   tetto: { front: mask('tetto', 'front'), rear: mask('tetto', 'rear') },
@@ -36,19 +37,37 @@ export const CITY_CAR_WHITE_BASE = {
 
 // A catalog color can use a single neutral mask instead of one PNG per color.
 // Use catalog swatch hex values; on-screen color remains approximate. Special finishes need their own material renderer.
-export function makeCityCarColorLayer(zoneId, view, hex) {
+export function makeCityCarColorLayer(zoneId, view, hex, finish = 'lucida') {
   const src = CITY_CAR_MASKS[zoneId]?.[view];
-  return src && /^#[0-9a-f]{6}$/i.test(hex) ? { mask: src, hex, source: CITY_CAR_WHITE_BASE[view] } : null;
+  return src && /^#[0-9a-f]{6}$/i.test(hex) ? { mask: src, hex, finish, mirror: zoneId === 'specchietti', source: CITY_CAR_WHITE_BASE[view] } : null;
 }
 
 export function getCityCarWrapOverlays(zoneSelections = {}, view) {
+  const full = zoneSelections.full_wrap;
+  if (full?.renderMode === 'mask') {
+    // Separate the black OEM mirror housing from white reference body shading.
+    return ['full_wrap','specchietti'].map(zone => makeCityCarColorLayer(zone,view,full.hex,full.surfaceFinish || full.finish)).filter(Boolean);
+  }
   return ['cofano', 'tetto', 'specchietti'].flatMap(zoneId => {
     const variant = zoneSelections[zoneId];
     if (!variant) return [];
-    // Legacy images remain the default until the verified 3M product catalog is connected.
-    const layer = variant.renderMode === 'mask' ? makeCityCarColorLayer(zoneId, view, variant.hex) : variant.views?.[view];
+    const layer = variant.renderMode === 'mask' ? makeCityCarColorLayer(zoneId, view, variant.hex, variant.surfaceFinish || variant.finish) : variant.views?.[view];
     return layer ? [layer] : [];
   });
+}
+
+// Preserve shadow detail and white specular highlights even with a black swatch.
+// Approximate surface-dependent response; not physical PBR or calibrated color.
+export const CITY_CAR_LUMA_MATRIX = '0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0';
+export function colorTransferForLayer({hex, finish, mirror}) {
+  const channels = hex.match(/[0-9a-f]{2}/gi).map(c=>parseInt(c,16)/255);
+  const highlight = {opaca:0.11,satinata:0.19,alta_lucida:0.36,texture:0.16}[finish] ?? 0.28;
+  return channels.map(channel=>Array.from({length:33},(_,i)=>{
+    const l=mirror ? Math.min(1,156/255+(i/32)*0.68) : i/32;
+    const shade=Math.pow(l,2.1);
+    const spec=highlight*Math.pow(Math.max(0,(l-.83)/.17),2.1);
+    return Math.min(1,channel*shade+(1-channel)*spec).toFixed(4);
+  }).join(' '));
 }
 
 export function getCityCarGlassOverlays(tinting, view) {
@@ -63,3 +82,4 @@ export function colorMatrixForHex(hex) {
   const channels = hex.match(/[0-9a-f]{2}/gi).map(c => parseInt(c, 16) / 255);
   return [...channels.map(c => [0.2126 * c, 0.7152 * c, 0.0722 * c, 0, 0].join(' ')), '0 0 0 1 0'].join(' ');
 }
+

@@ -74,14 +74,19 @@ function configuratorReducer(state, action) {
           : [...state.zones, zoneId]
       };
 
-    case ACTIONS.SET_ZONE_SELECTION:
-      return {
-        ...state,
-        priceChoices: state.zoneSelections[action.payload.zoneId]?.finish === action.payload.variant.finish ? state.priceChoices : {...state.priceChoices,[action.payload.zoneId]:''},
-        zoneSelections: { ...state.zoneSelections, [action.payload.zoneId]: action.payload.variant },
-        film: action.payload.variant.finish || state.film,
-        zones: state.zones.includes(action.payload.zoneId) ? state.zones : [...state.zones, action.payload.zoneId],
-      };
+    case ACTIONS.SET_ZONE_SELECTION: {
+      const {zoneId,variant}=action.payload;
+      const zoneSelections={...state.zoneSelections};
+      const priceChoices={...state.priceChoices};
+      const previous=zoneSelections[zoneId];
+      const bodyZones=['cofano','tetto','specchietti','porte_fiancate','parte_inferiore'];
+      const conflicts=zoneId==='full_wrap'?bodyZones:bodyZones.includes(zoneId)?['full_wrap']:[];
+      for(const id of conflicts){delete zoneSelections[id];delete priceChoices[id];}
+      if(!previous || ['finish','manufacturer','series'].some(k=>previous[k]!==variant[k])) delete priceChoices[zoneId];
+      zoneSelections[zoneId]=variant;
+      return {...state,zoneSelections,priceChoices,film:variant.finish||state.film,
+        zones:[...new Set([...state.zones.filter(z=>!conflicts.includes(z)),zoneId])]};
+    }
 
     case ACTIONS.SET_PRICE_CHOICE:
       return {...state,priceChoices:{...state.priceChoices,[action.payload.service]:action.payload.key}};
@@ -266,3 +271,4 @@ export function useConfigurator(scope = 'professional') {
     }
   };
 }
+

@@ -4,6 +4,7 @@ import {
   Mail, CheckCircle, Send
 } from 'lucide-react';
 import { VEHICLES } from '../data/vehicles';
+import { CATALOG_FINISHES } from '../data/filmCatalog3M';
 import { FILMS } from '../data/films';
 import { ZONES } from '../data/zones';
 import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
@@ -63,7 +64,7 @@ export const Step6_Summary = ({
           {/* Film */}
           {Object.keys(state.zoneSelections || {}).length > 0 ? Object.entries(state.zoneSelections).map(([zoneId, variant]) => (
             <SummaryRow key={zoneId} icon={<Layers className="w-4 h-4" />} label={ZONES[zoneId]?.label || zoneId}
-              value={[variant.label || variant.code,FILMS[variant.finish]?.label || variant.finish].filter(Boolean).join(' · ')} colorHex={variant.hex} />
+              value={[variant.label || variant.code,variant.manufacturer,variant.series,variant.manufacturer && variant.code,CATALOG_FINISHES[variant.surfaceFinish||variant.finish] || FILMS[variant.finish]?.label || variant.finish].filter(Boolean).join(' · ')} colorHex={variant.hex} />
           )) : film && <SummaryRow icon={<Layers className="w-4 h-4" />} label="Pellicola" value={`${film.label} - ${state.filmColor?.label || ''}`} colorHex={state.filmColor?.hex} />}
 
           {/* Zones */}
@@ -197,3 +198,4 @@ const SummaryRow = ({ icon, label, value, badge, colorHex }) => (
 );
 
 export default Step6_Summary;
+

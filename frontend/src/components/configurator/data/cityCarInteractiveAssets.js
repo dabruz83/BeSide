@@ -1,3 +1,5 @@
+import { CITY_CAR_MASKS } from './cityCarRenderAssets';
+import { catalogVariantsForMask } from './filmCatalog3M';
 // Mappatura dei soli PNG realmente presenti nella libreria City Car.
 // I codici senza finitura esplicita restano classificati come lucidi iniziali.
 export const classifyCityCarFinish = (code) => (/m(?:att)?$/i.test(code) || /supermatt$/i.test(code) || /-matt$/i.test(code) ? 'opaca' : 'lucida');
@@ -32,9 +34,10 @@ const tettoVariants = union(CITY_CAR_TETTO_FRONT_CODES, CITY_CAR_TETTO_REAR_CODE
 }));
 
 export const CITY_CAR_INTERACTIVE_ZONES = [
-  { id: 'specchietti', label: 'Specchietti', variants: specchiettiVariants },
-  { id: 'cofano', label: 'Cofano', variants: cofanoVariants },
-  { id: 'tetto', label: 'Tetto', variants: tettoVariants },
+  { id: 'full_wrap', label: 'Full wrap', variants: catalogVariantsForMask(CITY_CAR_MASKS.full_wrap) },
+  { id: 'specchietti', label: 'Specchietti', variants: [...catalogVariantsForMask(CITY_CAR_MASKS.specchietti), ...specchiettiVariants] },
+  { id: 'cofano', label: 'Cofano', variants: [...catalogVariantsForMask(CITY_CAR_MASKS.cofano), ...cofanoVariants] },
+  { id: 'tetto', label: 'Tetto', variants: [...catalogVariantsForMask(CITY_CAR_MASKS.tetto), ...tettoVariants] },
 ];
 
 export const CITY_CAR_BASE_COLORS = [
@@ -45,4 +48,5 @@ export const CITY_CAR_BASE_COLORS = [
   { id: 'blu', label: 'Blu', front: '/assets/vehicles/city-car/base/colors/Hatchback blu.png', rear: '/assets/vehicles/city-car/base/colors/blu-rear.png' },
 ];
 
-export const CITY_CAR_FULL_WRAP_AVAILABLE = false;
+export const CITY_CAR_FULL_WRAP_AVAILABLE = true;
+

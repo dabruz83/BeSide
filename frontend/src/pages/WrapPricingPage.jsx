@@ -32,7 +32,9 @@ export function WrapPricingPage(){
  <h2 className="font-semibold">Voce di listino</h2><div className="grid sm:grid-cols-2 gap-3">
  <label>Veicolo<select className={input} value={draft.vehicle} onChange={e=>change('vehicle',e.target.value)}>{vehicles.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label>Produttore<select className={input} value={draft.manufacturer} onChange={e=>change('manufacturer',e.target.value)}>{data.manufacturers.map(v=><option key={v}>{v}</option>)}</select></label>
- {['series','finish'].map((k,i)=><label key={k}>{['Serie','Finitura'][i]}<input className={input} maxLength={100} value={draft[k]} onChange={e=>change(k,e.target.value)}/></label>)}
+ <datalist id="wrap-series"><option value="2080"/><option value="1080"/><option value="Protection Wrap Film"/></datalist>
+ <datalist id="wrap-finishes">{['Lucida','Alta lucida','Opaca','Satinata','Metallizzata','Perlescente','Cangiante','Carbonio','Texture'].map(v=><option key={v} value={v}/>)}</datalist>
+ {['series','finish'].map((k,i)=><label key={k}>{['Serie','Finitura'][i]}<input className={input} maxLength={100} list={k==='series'?'wrap-series':'wrap-finishes'} value={draft[k]} onChange={e=>change(k,e.target.value)}/></label>)}
  <label>Lavorazione<select className={input} value={serviceId(draft.service)||''} onChange={e=>change('service',SERVICE_LABELS[e.target.value]||'')}><option value="">Seleziona lavorazione</option>{Object.entries(SERVICE_LABELS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>{!serviceId(draft.service)&&draft.service&&<small>Voce precedente: {draft.service}</small>}</label>
  <label>Modalità<select className={input} value={draft.mode} onChange={e=>change('mode',e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  {draft.mode!=='quote'&&<label>Prezzo / minimo (€)<input className={input} type="number" min="0" step=".01" value={draft.min_cents==null?'':draft.min_cents/100} onChange={e=>change('min_cents',e.target.value===''?null:Math.round(Number(e.target.value)*100))}/></label>}
@@ -49,3 +51,4 @@ export function WrapPricingPage(){
  </article>)}</section>}
  </main>;
 }
+
