@@ -33,7 +33,7 @@ import { QuotePage } from "@/pages/QuotePage";
 import { PostWorkSupportPage } from "@/pages/PostWorkSupportPage";
 import { AdminPage } from "@/pages/AdminPage";
 import { WrapPricingPage } from "@/pages/WrapPricingPage";
-import { ConfiguratorPage } from "@/pages/ConfiguratorPage";
+import { ConfiguratorPage, PublicConfiguratorPage } from "@/pages/ConfiguratorPage";
 import { LegalTermsPage } from "@/pages/LegalTermsPage";
 import { LegalPrivacyPage } from "@/pages/LegalPrivacyPage";
 
@@ -363,6 +363,7 @@ const AppRouter = () => {
       <Route path="/subscription" element={<ProtectedRoute><Layout><SubscriptionPage /></Layout></ProtectedRoute>} />
       <Route path="/subscription/success" element={<ProtectedRoute><Layout><SubscriptionPage /></Layout></ProtectedRoute>} />
       <Route path="/configurator/pricing" element={<ProtectedRoute><Layout><WrapPricingPage /></Layout></ProtectedRoute>} />
+      <Route path="/wrap/:token" element={<PublicConfiguratorPage />} />
       {/* Configurator - Protected route */}
       <Route
         path="/configurator"
