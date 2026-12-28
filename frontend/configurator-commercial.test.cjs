@@ -3,7 +3,16 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'src/components/configurator');
-const load=async file=>import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync(path.join(root,file),'utf8')).toString('base64'));
+const asUrl = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
+const urlFor = file => {
+  const full = path.join(root, file);
+  const source = fs.readFileSync(full, 'utf8').replace(/from ['"]([.][^'"]+)['"]/g, (_, relative) => {
+    const target = path.relative(root, path.resolve(path.dirname(full), relative.endsWith('.js') ? relative : relative + '.js'));
+    return 'from ' + JSON.stringify(urlFor(target));
+  });
+  return asUrl(source);
+};
+const load = file => import(urlFor(file));
 const entry=(vehicle,service,finish,mode,min_cents,max_cents=null,manufacturer='3M',series='2080')=>({vehicle,service,finish,mode,min_cents,max_cents,manufacturer,series});
 const config=(vehicle='commercial_large',zones={full_wrap:{finish:'lucida',label:'Blu'}},choices={})=>({vehicle,zoneSelections:zones,priceChoices:choices,tinting:{}});
 test('all 30 base images and six masks exist, in two views for every commercial model',async()=>{

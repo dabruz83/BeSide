@@ -1,3 +1,4 @@
+import { getFilmMaterial } from './filmMaterials';
 import { TINTING_FARI } from './tinting';
 // City Car: all artwork is aligned to the original 9000 x 5500 coordinate system.
 // Source bounds exclude the separate 20px black strip at the top of the front PNG.
@@ -35,38 +36,57 @@ export const CITY_CAR_WHITE_BASE = {
   rear: '/assets/vehicles/city-car/base/colors/bianco-rear.png',
 };
 
-// A catalog color can use a single neutral mask instead of one PNG per color.
-// Use catalog swatch hex values; on-screen color remains approximate. Special finishes need their own material renderer.
-export function makeCityCarColorLayer(zoneId, view, hex, finish = 'lucida') {
+// A catalog variant uses the original neutral reference shading, plus its
+// material effect. A full wrap supplies a default; accents replace only their own area.
+export function makeCityCarColorLayer(zoneId, view, hex, finish = 'lucida', variant = {}) {
   const src = CITY_CAR_MASKS[zoneId]?.[view];
-  return src && /^#[0-9a-f]{6}$/i.test(hex) ? { mask: src, hex, finish, mirror: zoneId === 'specchietti', source: CITY_CAR_WHITE_BASE[view] } : null;
+  return src && /^#[0-9a-f]{6}$/i.test(hex) ? {
+    mask:src, hex, finish, mirror:zoneId==='specchietti', source:CITY_CAR_WHITE_BASE[view],
+    material:getFilmMaterial({...variant,hex,finish:variant.finish||finish},view),
+  } : null;
 }
 
+function layerForVariant(zoneId,view,variant) {
+  if(!variant) return null;
+  return variant.renderMode==='mask'
+    ? makeCityCarColorLayer(zoneId,view,variant.hex,variant.surfaceFinish||variant.finish,variant)
+    : variant.views?.[view] || null;
+}
 export function getCityCarWrapOverlays(zoneSelections = {}, view) {
-  const full = zoneSelections.full_wrap;
-  if (full?.renderMode === 'mask') {
-    // Separate the black OEM mirror housing from white reference body shading.
-    return ['full_wrap','specchietti'].map(zone => makeCityCarColorLayer(zone,view,full.hex,full.surfaceFinish || full.finish)).filter(Boolean);
+  const full=zoneSelections.full_wrap;
+  const layers=[];
+  if(full?.renderMode==='mask') {
+    // The full body excludes the OEM mirror housings, which have different reference shading.
+    layers.push(layerForVariant('full_wrap',view,full));
   }
-  return ['cofano', 'tetto', 'specchietti'].flatMap(zoneId => {
-    const variant = zoneSelections[zoneId];
-    if (!variant) return [];
-    const layer = variant.renderMode === 'mask' ? makeCityCarColorLayer(zoneId, view, variant.hex, variant.surfaceFinish || variant.finish) : variant.views?.[view];
-    return layer ? [layer] : [];
-  });
+  for(const zoneId of ['cofano','tetto','specchietti']) {
+    const override=layerForVariant(zoneId,view,zoneSelections[zoneId]);
+    if(override) layers.push(override);
+    else if(zoneId==='specchietti' && full?.renderMode==='mask') layers.push(layerForVariant(zoneId,view,full));
+  }
+  return layers.filter(Boolean);
 }
 
 // Preserve shadow detail and white specular highlights even with a black swatch.
 // Approximate surface-dependent response; not physical PBR or calibrated color.
 export const CITY_CAR_LUMA_MATRIX = '0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0';
-export function colorTransferForLayer({hex, finish, mirror}) {
-  const channels = hex.match(/[0-9a-f]{2}/gi).map(c=>parseInt(c,16)/255);
+export function colorTransferForLayer({hex, finish, mirror, material}) {
+  const parse=value=>value.match(/[0-9a-f]{2}/gi).map(c=>parseInt(c,16)/255);
+  const channels = parse(hex);
   const highlight = {opaca:0.11,satinata:0.19,alta_lucida:0.36,texture:0.16}[finish] ?? 0.28;
-  return channels.map(channel=>Array.from({length:33},(_,i)=>{
+  const palette=material?.colors?.map(parse);
+  return channels.map((channel,k)=>Array.from({length:33},(_,i)=>{
     const l=mirror ? Math.min(1,156/255+(i/32)*0.68) : i/32;
     const shade=Math.pow(l,2.1);
     const spec=highlight*Math.pow(Math.max(0,(l-.83)/.17),2.1);
-    return Math.min(1,channel*shade+(1-channel)*spec).toFixed(4);
+    // Flip changes hue across the original lighting; pearl adds a tinted reflection.
+    const flip=material?.kind==='flip' && palette;
+    const a=flip?palette[0][k]:channel;
+    const b=flip?palette[2][k]:channel;
+    const t=Math.max(0,Math.min(1,(l-.48)/.45));
+    const diffuse=flip?a+(b-a)*t:channel;
+    const reflection=material?.kind==='pearl'&&palette?palette[1][k]:1;
+    return Math.min(1,diffuse*shade+(1-diffuse)*spec*reflection).toFixed(4);
   }).join(' '));
 }
 

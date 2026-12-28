@@ -87,10 +87,10 @@ test('full wrap masks split body and mirror without tint interference; black mai
   const full={renderMode:'mask',hex:'#19191b',finish:'lucida'};
   for(const view of ['front','rear']) {
     const layers=m.getCityCarWrapOverlays({full_wrap:full,cofano:{views:{front:'legacy'}}},view);
-    assert.equal(layers.length,2);
+    assert.equal(layers.length,view==='front'?3:2);
     assert.equal(layers[0].mask,m.CITY_CAR_MASKS.full_wrap[view]);
-    assert.equal(layers[1].mask,m.CITY_CAR_MASKS.specchietti[view]);
-    assert.equal(layers[1].mirror,true);
+    assert.equal(layers.at(-1).mask,m.CITY_CAR_MASKS.specchietti[view]);
+    assert.equal(layers.at(-1).mirror,true);
     assert.equal(m.getCityCarGlassOverlays({vetri:'v20'},view)[0],m.CITY_CAR_GLASS.v20[view]);
     const [r]=m.colorTransferForLayer(layers[0]).map(t=>t.split(' ').map(Number));
     assert.ok(r.at(-1)>0.1);assert.ok(r[0]===0);
@@ -110,4 +110,50 @@ test('catalog product matches only the installer series and finish; preserves co
   assert.equal(noMatch.mode,'quote');assert.equal(noMatch.lines[0].manufacturer,'3M');
   assert.equal(noMatch.lines[0].code,'2080-G203');
   assert.equal(noMatch.lines[0].series,'2080');
+});
+test('full wrap stays under independently selected contrasts; resetting either keeps the other', async () => {
+  const {applyZoneSelection,removeZoneSelection}=await load('utils/zoneSelections.js');
+  const m=await load('data/cityCarRenderAssets.js');
+  const red={renderMode:'mask',hex:'#d11b24',finish:'lucida',manufacturer:'3M',series:'2080',code:'G13'};
+  const black={...red,hex:'#111111',code:'G12'};
+  let s={vehicle:'city_car',baseColor:'blu',zoneSelections:{},zones:[],priceChoices:{}};
+  s=applyZoneSelection(s,'full_wrap',red);
+  for(const zone of ['specchietti','cofano','tetto'])s=applyZoneSelection(s,zone,black);
+  assert.equal(s.baseColor,'blu');
+  assert.equal(s.zoneSelections.full_wrap,red);
+  assert.deepEqual(m.getCityCarWrapOverlays(s.zoneSelections,'front').map(l=>l.hex),[red.hex,black.hex,black.hex,black.hex]);
+  assert.deepEqual(m.getCityCarWrapOverlays(s.zoneSelections,'rear').map(l=>l.hex),[red.hex,black.hex,black.hex]);
+  const noMirrors=removeZoneSelection(s,'specchietti');
+  assert.equal(m.getCityCarWrapOverlays(noMirrors.zoneSelections,'rear').at(-1).hex,red.hex);
+  const noFull=removeZoneSelection(s,'full_wrap');
+  assert.equal(Object.keys(noFull.zoneSelections).length,3);
+  assert.equal(applyZoneSelection(noFull,'full_wrap',red).zoneSelections.cofano,black);
+});
+test('contrast prices are explicit increments, never charged as standard part work',async()=>{
+  const {calculateManualPrice,requestLines}=await load('utils/manualPricing.js');
+  const red={manufacturer:'3M',series:'2080',finish:'lucida',code:'G13',label:'Red'};
+  const black={...red,code:'G12',label:'Black'};
+  const state={vehicle:'city_car',zoneSelections:{full_wrap:red,cofano:black,tetto:red},priceChoices:{},tinting:{}};
+  const row=(service,min_cents)=>({vehicle:'city',service,manufacturer:'3M',series:'2080',finish:'Lucida',mode:'fixed',min_cents});
+  const rows=[row('Full wrap',150000),row('Cofano',30000),row('Supplemento full wrap · Cofano a contrasto',5000)];
+  assert.deepEqual(requestLines(state,{entries:rows}).map(l=>l.service),['full_wrap','full_wrap_accent_cofano']);
+  assert.equal(calculateManualPrice(state,{entries:rows}).min_cents,155000);
+  assert.equal(calculateManualPrice(state,{entries:rows.slice(0,2)}).mode,'quote');
+});
+test('material kinds and view-dependent palettes cover the catalog; generated texture tiles exist',async()=>{
+  const m=await load('data/filmMaterials.js');
+  const {FILM_CATALOG_3M}=await load('data/filmCatalog3M.js');
+  for(const v of FILM_CATALOG_3M){
+    const material=m.getFilmMaterial(v,'front');
+    if(v.finish==='cangiante'){
+      assert.equal(material.kind,'flip');assert.ok(new Set(material.colors).size>=3);
+      assert.notDeepEqual(material.colors,m.getFilmMaterial(v,'rear').colors);
+    }
+    if(v.finish==='carbonio'||v.finish==='texture'){
+      assert.equal(material.kind,'texture');assert.ok(m.filmSwatchStyle(v).backgroundImage.startsWith('url('));
+    }
+    if(v.finish==='perlescente')assert.equal(material.kind,'pearl');
+  }
+  assert.equal(m.materialTextureUrls().length,5);
+  for(const url of m.materialTextureUrls())assert.equal(fs.readFileSync(path.join(__dirname,'public',url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 });

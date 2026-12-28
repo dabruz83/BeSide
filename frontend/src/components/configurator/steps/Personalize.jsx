@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import axios from 'axios';
 import { ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
+import { filmSwatchStyle } from '../data/filmMaterials';
 import { CATALOG_SERIES, CATALOG_FINISHES } from '../data/filmCatalog3M';
 import { FILM_LIST } from '../data/films';
 import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
@@ -89,6 +90,24 @@ export const Personalize = ({
   const tintZone = currentZone === 'vetri' || currentZone === 'fari';
   const tintOptions = currentZone === 'vetri' ? TINTING_VETRI : TINTING_FARI;
   const selectTint = currentZone === 'vetri' ? onSelectVetri : onSelectFari;
+  const zoneButtons = cityCar ? [
+    ...zones.map(zone => ({id:zone.id,label:zone.label,configured:Boolean(zoneSelections[zone.id]),zone})),
+    {id:'fari',label:'Fari posteriori',configured:Boolean(tinting.fari)},
+    {id:'vetri',label:'Finestrini posteriori',configured:Boolean(tinting.vetri)},
+  ] : [];
+  const changeZone = item => {
+    setCurrentZone(item.id);
+    setSearch('');
+    setFinishFilter('all');
+    const chosen=zoneSelections[item.id];
+    if(chosen) setSeriesFilter(chosen.series || 'legacy');
+    else if(item.id==='full_wrap' && seriesFilter==='legacy') setSeriesFilter('2080');
+    // Only the hood has no rear-facing asset. Other catalog colors never switch views.
+    if(item.zone && !item.zone.variants.some(variant=>variant.views?.[view])) onViewChange(view==='front'?'rear':'front');
+  };
+  const displayFinish = variant => [...new Set([variant.finish,variant.surfaceFinish].filter(Boolean))]
+    .map(f=>CATALOG_FINISHES[f]||f).join(' · ');
+
 
   useEffect(() => () => {
     if (uploadedPhoto?.url) URL.revokeObjectURL(uploadedPhoto.url);
@@ -324,17 +343,27 @@ export const Personalize = ({
           </section>
         )}
 
-      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {!CITY_CAR_FULL_WRAP_AVAILABLE && <button type="button" disabled className="rounded-lg border border-[#2A2A3E] px-2 py-2 text-xs text-[#AAA]">Full wrap · in arrivo</button>}
-        {zones.map((zone) => (
-          <button key={zone.id} type="button" onClick={() => { setCurrentZone(zone.id); if(zone.id === 'full_wrap' && seriesFilter === 'legacy') setSeriesFilter('2080'); if (!zone.variants.some(variant => variant.views?.[view])) onViewChange(view === 'front' ? 'rear' : 'front'); }} className={`flex min-w-0 items-center justify-between gap-1 rounded-lg border px-2 py-2 text-left text-xs ${currentZone === zone.id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}>
-            <span>{zone.label}</span>
-            <span className="text-xs text-[#777]">{zoneSelections[zone.id] ? '✓' : `${zone.variants.length}`}</span>
-          </button>
-        ))}
-        {cityCar && ['fari','vetri'].map(id => <button key={id} type="button" onClick={() => {setCurrentZone(id);}} className={`flex items-center justify-between rounded-lg border px-2 py-2 text-xs ${currentZone === id ? 'border-[#E0B840] bg-[#E0B840]/10 text-white' : 'border-[#2A2A3E] text-[#AAA]'}`}><span>{id === 'fari' ? 'Fari posteriori' : 'Finestrini posteriori'}</span><span>{tinting[id] ? '✓' : ''}</span></button>)}
-        {selectedVariant && <button type="button" onClick={() => onResetZone(currentZone)} className="shrink-0 rounded-lg px-3 py-2 text-xs text-[#E0B840] hover:bg-[#E0B840]/10">Rimuovi personalizzazione</button>}
-      </div>
+      {cityCar && <div className="mb-5">
+        {!CITY_CAR_FULL_WRAP_AVAILABLE && <p className="mb-2 text-xs text-[#AAA]">Full wrap · in arrivo</p>}
+        <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Zone da personalizzare">
+          {zoneButtons.map(item=>{
+            const active=currentZone===item.id;
+            return <button key={item.id} type="button" onClick={()=>changeZone(item)}
+              aria-pressed={active} aria-label={item.label+(item.configured?', personalizzata':', non personalizzata')}
+              className={`relative flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-3 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B840] ${active?'border-[#E0B840] bg-[#E0B840]/10 text-white':'border-[#2A2A3E] bg-[#191929] text-[#D2D2DE] hover:border-[#666]'}`}>
+              <span aria-hidden="true" className={`block h-3 w-3 shrink-0 rounded-full border ${item.configured?'border-[#E0B840] bg-[#E0B840] shadow-[0_0_8px_rgba(224,184,64,0.35)]':'border-[#77778A] bg-transparent'}`}/>
+              <span className="text-xs font-medium leading-tight">{item.label}</span>
+            </button>;
+          })}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-[11px] text-[#AAA]"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#E0B840]"/> Personalizzazione applicata</span>
+          {selectedVariant && <button type="button" onClick={()=>onResetZone(currentZone)}
+            className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#E0B840] hover:bg-[#E0B840]/10">
+            {currentZone!=='full_wrap' && zoneSelections.full_wrap?'Ripristina al full wrap':currentZone==='full_wrap'?'Rimuovi full wrap':'Rimuovi zona'}
+          </button>}
+        </div>
+      </div>}
         {tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
@@ -361,7 +390,7 @@ export const Personalize = ({
         </label>
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cerca nome o codice colore" className="mb-4 w-full rounded-lg border border-[#2A2A3E] bg-[#1A1A2E] px-3 py-2 text-sm text-white placeholder:text-[#666] outline-none focus:border-[#E0B840]" />
         <p className="mb-3 text-xs text-[#AAA]">
-          {selectedVariant ? <>Pellicola attiva: <span className="font-semibold text-[#E0B840]">{selectedVariant.label}</span> · {selectedVariant.code} · {CATALOG_FINISHES[selectedVariant.surfaceFinish||selectedVariant.finish]||selectedVariant.finish}</> : 'Seleziona una variante reale per la zona attiva.'}
+          {selectedVariant ? <>Pellicola attiva: <span className="font-semibold text-[#E0B840]">{selectedVariant.label}</span> · {selectedVariant.code} · {displayFinish(selectedVariant)}</> : currentZone!=='full_wrap' && zoneSelections.full_wrap ? 'Questa zona segue il full wrap. Scegli una pellicola per personalizzarla.' : 'Seleziona una pellicola per questa zona.'}
         </p>
 
         <div className="mb-2 rounded-xl border border-[#2A2A3E] bg-[#1A1A2E] p-2">
@@ -370,8 +399,8 @@ export const Personalize = ({
             {visibleVariants.map((variant) => {
               const isSelected = selectedVariant?.id === variant.id;
               return (
-                <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} aria-pressed={isSelected} title={`${variant.label} · ${variant.code} · ${CATALOG_FINISHES[variant.surfaceFinish||variant.finish]||variant.finish}`} className={`group flex w-20 shrink-0 snap-start flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
-                  <span className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 ${isSelected ? 'border-[#E0B840]' : 'border-white/30'}`} style={{background:variant.hex||'#4A4A55'}} />
+                <button key={variant.id} type="button" onClick={() => { if (!variant.views?.[view]) onViewChange(variant.views.front ? 'front' : 'rear'); onColorChange(currentZone, variant); }} aria-pressed={isSelected} title={`${variant.label} · ${variant.code} · ${displayFinish(variant)}`} className={`group flex w-20 shrink-0 snap-start flex-col items-center gap-1 rounded-lg p-1 ${isSelected ? 'bg-[#E0B840]/15 ring-1 ring-[#E0B840]' : ''}`}>
+                  <span className={`flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 ${isSelected ? 'border-[#E0B840]' : 'border-white/30'}`} style={filmSwatchStyle(variant)} />
                   <span className="max-w-full truncate text-[10px] text-white">{variant.label}</span>
                   <span className="max-w-full truncate text-[10px] text-[#AAA]">{variant.code}</span>
                 </button>
@@ -379,8 +408,8 @@ export const Personalize = ({
             })}
           </div>
 
-          {seriesFilter!=='legacy' && <p className="text-[10px] text-[#AAA]">Colore su schermo indicativo; texture e cangianti non riproducibili fedelmente in 2D. Verificare su campione fisico.</p>}
-          {currentZone==='full_wrap' && <p className="text-[10px] text-[#AAA]">Il full wrap sostituisce le lavorazioni parziali, vetri e fari restano indipendenti.</p>}
+          {seriesFilter!=='legacy' && <p className="text-[10px] text-[#AAA]">Simulazione 2D indicativa di colore, riflessi e texture. Verificare su campione fisico.</p>}
+          {currentZone==='full_wrap' && <p className="text-[10px] text-[#AAA]">Il full wrap è il colore di base. Specchietti, cofano e tetto possono avere una pellicola a contrasto.</p>}
           {visibleVariants.length === 0 && <p className="py-4 text-center text-xs text-[#777]">Nessuna variante reale corrisponde ai filtri selezionati.</p>}
         </div>
 

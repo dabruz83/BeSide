@@ -1,11 +1,17 @@
+import {serviceForSelection} from './zoneSelections';
 // Explicit tenant prices. No inferred film brand, finish multiplier, or invented zero.
 export const VEHICLE_PRICE_IDS={city_car:'city',suv:'suv',station_wagon:'wagon',minibus:'minivan',
  commercial_compact:'commercial_compact',commercial_large:'commercial_large',commercial_flatbed:'commercial_flatbed'};
 export const SERVICE_LABELS={full_wrap:'Full wrap',cofano:'Cofano',tetto:'Tetto',specchietti:'Specchietti',
+ full_wrap_accent_cofano:'Supplemento full wrap · Cofano a contrasto',full_wrap_accent_tetto:'Supplemento full wrap · Tetto a contrasto',
+ full_wrap_accent_specchietti:'Supplemento full wrap · Specchietti a contrasto',
  porte_fiancate:'Porte + fiancate',parte_inferiore:'Parte inferiore',fari_anteriori:'Fari anteriori',
  graphics:'Grafica personalizzata',vetri:'Oscuramento vetri',fari:'Pellicole fari posteriori'};
 const norm=s=>String(s??'').trim().toLowerCase().replace(/[_+\-]+/g,' ').replace(/\s+/g,' ');
 const aliases={full_wrap:['full wrap','wrapping integrale','wrap integrale'],cofano:['cofano'],tetto:['tetto'],specchietti:['specchietti','specchi'],
+ full_wrap_accent_cofano:['supplemento full wrap · cofano a contrasto'],
+ full_wrap_accent_tetto:['supplemento full wrap · tetto a contrasto'],
+ full_wrap_accent_specchietti:['supplemento full wrap · specchietti a contrasto'],
  porte_fiancate:['porte fiancate','fiancate','porte'],parte_inferiore:['parte inferiore'],fari_anteriori:['fari anteriori'],
  graphics:['grafica personalizzata','grafica','grafiche','grafiche pubblicitarie','decorazione'],
  vetri:['oscuramento vetri','vetri','vetri posteriori','oscuramento vetri posteriori','finestrini posteriori'],
@@ -13,8 +19,15 @@ const aliases={full_wrap:['full wrap','wrapping integrale','wrap integrale'],cof
 export const serviceId = value => Object.keys(aliases).find(key=>norm(key)===norm(value)||aliases[key].includes(norm(value))) || null;
 export const entryKey=e=>JSON.stringify([e.manufacturer,e.series||'',e.finish||'']);
 export function selectedServices(state) {
-  const services=Object.entries(state.zoneSelections||{}).filter(([id])=>SERVICE_LABELS[id]).map(([id,variant])=>({
-    service:id,manufacturer:variant.manufacturer||'',series:variant.series||'',finish:variant.finish||'',color:variant.label||variant.code||'',code:variant.code||'',
+  const full=state.zoneSelections?.full_wrap;
+  const services=Object.entries(state.zoneSelections||{}).filter(([id,variant])=>{
+    if(!SERVICE_LABELS[id])return false;
+    const service=serviceForSelection(id,state.vehicle,Boolean(full));
+    // Picking the same known catalog product does not require contrast work.
+    return !(service!==id && full?.manufacturer && full?.series && full?.code &&
+      ['manufacturer','series','code','finish'].every(k=>variant[k]===full[k]));
+  }).map(([id,variant])=>({
+    service:serviceForSelection(id,state.vehicle,Boolean(state.zoneSelections?.full_wrap)),manufacturer:variant.manufacturer||'',series:variant.series||'',finish:variant.finish||'',color:variant.label||variant.code||'',code:variant.code||'',
   }));
   if(state.tinting?.vetri)services.push({service:'vetri',finish:'',color:state.tinting.vetri,code:state.tinting.vetri});
   if(state.tinting?.fari)services.push({service:'fari',finish:'',color:state.tinting.fari,code:state.tinting.fari});

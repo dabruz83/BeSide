@@ -9,10 +9,13 @@ import secrets
 from pymongo import ReturnDocument
 
 VehicleId = Literal["city", "suv", "wagon", "minivan", "commercial_compact", "commercial_large", "commercial_flatbed"]
-ServiceId = Literal["full_wrap", "cofano", "tetto", "specchietti", "porte_fiancate", "parte_inferiore", "fari_anteriori", "graphics", "vetri", "fari"]
+ServiceId = Literal["full_wrap", "cofano", "tetto", "specchietti", "full_wrap_accent_cofano", "full_wrap_accent_tetto", "full_wrap_accent_specchietti", "porte_fiancate", "parte_inferiore", "fari_anteriori", "graphics", "vetri", "fari"]
 ALIASES = {
     "full_wrap": ["full wrap", "wrapping integrale", "wrap integrale"],
     "cofano": ["cofano"], "tetto": ["tetto"], "specchietti": ["specchietti", "specchi"],
+    "full_wrap_accent_cofano": ["supplemento full wrap · cofano a contrasto"],
+    "full_wrap_accent_tetto": ["supplemento full wrap · tetto a contrasto"],
+    "full_wrap_accent_specchietti": ["supplemento full wrap · specchietti a contrasto"],
     "porte_fiancate": ["porte fiancate", "fiancate", "porte"], "parte_inferiore": ["parte inferiore"],
     "fari_anteriori": ["fari anteriori"], "graphics": ["grafica personalizzata", "grafica", "grafiche", "grafiche pubblicitarie", "decorazione"],
     "vetri": ["oscuramento vetri", "vetri", "vetri posteriori", "oscuramento vetri posteriori", "finestrini posteriori"],
@@ -54,7 +57,12 @@ class QuoteRequest(EstimateInput):
 def estimate_prices(data: EstimateInput, entries: list[dict]):
     if len({line.service for line in data.lines}) != len(data.lines):
         raise HTTPException(422, "Lavorazioni duplicate")
-    # Full wrap already includes the painted cab/body. Do not silently double charge.
+    # The whole-body price already includes normal wrap work. Only explicit
+    # installer-defined accent supplements may be combined with a City Car full wrap.
+    services = {line.service for line in data.lines}
+    accents = {"full_wrap_accent_cofano", "full_wrap_accent_tetto", "full_wrap_accent_specchietti"}
+    if services & accents and (data.vehicle != "city" or "full_wrap" not in services):
+        raise HTTPException(422, "Supplementi a contrasto disponibili solo con full wrap City Car")
     if "full_wrap" in {line.service for line in data.lines} and any(line.service in {"cofano","tetto","specchietti","porte_fiancate","parte_inferiore"} for line in data.lines):
         raise HTTPException(422, "Full wrap e singole parti della carrozzeria non cumulabili")
     if data.vehicle.startswith("commercial_") and any(line.service not in {"full_wrap", "graphics"} for line in data.lines):
@@ -216,3 +224,4 @@ def build_wrap_pricing_router(db, require_company_roles):
             raise HTTPException(404,"Richiesta non trovata")
         return {"status":"reviewed"}
     return router
+

@@ -35,6 +35,16 @@ class TestPriceEngine(unittest.TestCase):
         for lines in ([line(),line()],[line(),line(service="cofano")],[line(service="vetri")]):
             with self.assertRaises(HTTPException): estimate([row()],lines)
 
+    def test_city_contrast_pricing(self):
+        rows=[row(vehicle="city"), row(vehicle="city",service="Cofano",minimum=30000),
+              row(vehicle="city",service="Supplemento full wrap · Cofano a contrasto",minimum=5000)]
+        lines=[line(),line(service="full_wrap_accent_cofano")]
+        self.assertEqual(estimate(rows,lines,"city")["min_cents"],155000)
+        self.assertEqual(estimate(rows[:2],lines,"city")["mode"],"quote")
+        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("suv",lines)]:
+            with self.assertRaises(HTTPException): estimate(rows,items,vehicle)
+
+
 class FakeCollection:
     def __init__(self,docs=()):self.docs=list(docs)
     def matches(self,d,q):return all(d.get(k)==v for k,v in q.items())

@@ -1,5 +1,6 @@
 import { useReducer, useCallback, useMemo, useEffect } from 'react';
 import { isCommercial } from '../data/commercialAssets';
+import { applyZoneSelection, removeZoneSelection } from '../utils/zoneSelections';
 import { VEHICLES } from '../data/vehicles';
 
 // Stato iniziale del configuratore
@@ -74,28 +75,13 @@ function configuratorReducer(state, action) {
           : [...state.zones, zoneId]
       };
 
-    case ACTIONS.SET_ZONE_SELECTION: {
-      const {zoneId,variant}=action.payload;
-      const zoneSelections={...state.zoneSelections};
-      const priceChoices={...state.priceChoices};
-      const previous=zoneSelections[zoneId];
-      const bodyZones=['cofano','tetto','specchietti','porte_fiancate','parte_inferiore'];
-      const conflicts=zoneId==='full_wrap'?bodyZones:bodyZones.includes(zoneId)?['full_wrap']:[];
-      for(const id of conflicts){delete zoneSelections[id];delete priceChoices[id];}
-      if(!previous || ['finish','manufacturer','series'].some(k=>previous[k]!==variant[k])) delete priceChoices[zoneId];
-      zoneSelections[zoneId]=variant;
-      return {...state,zoneSelections,priceChoices,film:variant.finish||state.film,
-        zones:[...new Set([...state.zones.filter(z=>!conflicts.includes(z)),zoneId])]};
-    }
+    case ACTIONS.SET_ZONE_SELECTION:
+      return applyZoneSelection(state, action.payload.zoneId, action.payload.variant);
 
     case ACTIONS.SET_PRICE_CHOICE:
       return {...state,priceChoices:{...state.priceChoices,[action.payload.service]:action.payload.key}};
-    case ACTIONS.RESET_ZONE: {
-      const nextSelections = { ...state.zoneSelections };
-      delete nextSelections[action.payload];
-      const priceChoices={...state.priceChoices};delete priceChoices[action.payload];
-      return { ...state, priceChoices, zoneSelections: nextSelections, zones: state.zones.filter((zone) => zone !== action.payload) };
-    }
+    case ACTIONS.RESET_ZONE:
+      return removeZoneSelection(state,action.payload);
 
     case ACTIONS.RESET_CUSTOMIZATION:
       return { ...state, zoneSelections: {}, priceChoices: {}, zones: [], film: null, filmColor: null, tinting: { vetri: null, fari: null } };

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
+import { FilmSurface } from './FilmSurface';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
 import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer } from '../data/cityCarRenderAssets';
 
@@ -67,7 +68,10 @@ export const VehiclePreview = ({
                     </feComponentTransfer>}
                   </filter>
                 </defs>
-                <image href={layer.source} {...frame} mask={`url(#${maskId})`} filter={`url(#${filterId})`} />
+                <g mask={`url(#${maskId})`} style={{isolation:'isolate'}}>
+                  <image href={layer.source} {...frame} filter={`url(#${filterId})`} />
+                  {!commercial && <FilmSurface material={layer.material} id={filterId} width={width} height={height} view={view}/>}
+                </g>
               </g>
             );
           })}
