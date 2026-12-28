@@ -52,7 +52,7 @@ export function buildCityGraphic(selection={}) {
   const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Immagine personalizzata':''].filter(Boolean).join(' · ');
   const layout=Object.fromEntries(GRAPHIC_VIEWS.map(view=>[view,Object.fromEntries(GRAPHIC_ITEMS.map(item=>[item,graphicPlacement(g,view,item)]))]));
   const positions=GRAPHIC_VIEWS.flatMap(view=>GRAPHIC_ITEMS.filter(item=>item==='text'?text.trim():g.logo).map(item=>{
-    const {x,y,scale}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale;
+    const {x,y,scale,rotation}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale+' · '+rotation+'°';
   }));
   return {...g,preset:preset?.id||'',text,layout,label,code:'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
 }

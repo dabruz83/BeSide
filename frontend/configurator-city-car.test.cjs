@@ -360,7 +360,7 @@ test('Direct placement uses independent view/item coordinates and surface-specif
   const {buildCityGraphic}=await load('data/cityCarRenderAssets.js');
   const old=buildCityGraphic({text:'Cameleon',positionX:-300,positionY:100,scale:1.2});
   const original=graphicPlacement(old,'front','text');
-  assert.deepEqual(original,{x:5350,y:2890,scale:1.2});
+  assert.deepEqual(original,{x:5350,y:2890,scale:1.2,rotation:0});
   const next=buildCityGraphic(withGraphicPlacement(old,'front','text',{x:2900,y:2490,scale:1.4}));
   assert.equal(graphicPlane('front',graphicPlacement(next,'front','text')).name,'cofano');
   assert.notEqual(graphicTransform('front',original),graphicTransform('front',graphicPlacement(next,'front','text')));
@@ -376,4 +376,32 @@ test('Direct placement uses independent view/item coordinates and surface-specif
   const panel=fs.readFileSync(path.join(root,'ui/CityGraphicPanel.jsx'),'utf8');
   assert.doesNotMatch(panel,/type="range"/);
   assert.match(panel,/Carica immagine o logo/);
+});
+
+test('Hood boundary follows mask contour; front fender does not flatten',async()=>{
+  const {graphicPlane,isFrontHoodPoint}=await load('data/graphicPlacement.js');
+  assert.equal(isFrontHoodPoint({x:2900,y:2490}),true);
+  assert.equal(graphicPlane('front',{x:4200,y:2700}).name,'fiancata');
+  assert.equal(graphicPlane('front',{x:3800,y:2600}).name,'fiancata');
+  assert.equal(graphicPlane('front',{x:3200,y:2770}).name,'fiancata');
+  assert.equal(graphicPlane('front',{x:3950,y:2400}).name,'cofano');
+  assert.equal(graphicPlane('front',{x:2400,y:3250}).name,'paraurti');
+});
+test('Rotation is surface-local, persists independently and rotates the selection geometry',async()=>{
+  const {graphicPlacement,withGraphicPlacement,graphicCanvasPoint,rotationFromDrag,graphicRotationHandle,graphicTransform}=await load('data/graphicPlacement.js');
+  const {buildCityGraphic}=await load('data/cityCarRenderAssets.js');
+  const before=buildCityGraphic({text:'Cameleon',logo:{name:'symbol.png',data:'data:image/png;base64,abc'}});
+  for(const [x,y] of [[4200,2700],[2900,2490]]){
+    const p={x,y,scale:1.2,rotation:30};
+    const from=graphicCanvasPoint('front',p,{x:300,y:0}),to=graphicCanvasPoint('front',p,{x:0,y:300});
+    assert.ok(Math.abs(rotationFromDrag('front',p,from,to)-120)<1e-8);
+    const next=buildCityGraphic(withGraphicPlacement(before,'front','text',{...p,rotation:120}));
+    assert.equal(graphicPlacement(next,'front','text').rotation,120);
+    assert.equal(graphicPlacement(next,'front','image').rotation,0);
+    assert.equal(graphicPlacement(next,'rear','text').rotation,0);
+    assert.match(graphicTransform('front',graphicPlacement(next,'front','text')),/rotate\(120\)/);
+    assert.match(next.notes,/120°/);
+    const h=graphicRotationHandle('front',p,{y:-150});
+    assert.ok(Math.abs(Math.hypot(h.top.x-h.handle.x,h.top.y-h.handle.y)-300)<1e-6);
+  }
 });

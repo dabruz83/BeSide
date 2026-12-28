@@ -52,7 +52,7 @@ export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove}
       <p className="mt-2 text-[10px]">PNG, JPEG o WebP. È inviata una miniatura per il preventivo, non il file di stampa.</p>
       {error&&<p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
     </div>
-    {(g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sulla scritta o sull’immagine nell’anteprima. Trascinala per spostarla e usa gli angoli dorati per ridimensionarla. Puoi regolare ogni vista separatamente.</p>}
+    {(g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sulla scritta o sull’immagine nell’anteprima. Trascinala per spostarla e usa gli angoli dorati per ridimensionarla e la maniglia superiore per ruotarla. Puoi regolare ogni vista separatamente.</p>}
     {selection&&<button type="button" onClick={onRemove} className="text-xs text-[#E0B840]">Rimuovi tutte le grafiche</button>}
   </fieldset>;
 }

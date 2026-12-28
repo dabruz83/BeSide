@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react';
 import {colorMatrixForHex} from '../data/cityCarRenderAssets';
-import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,screenToGraphicPoint} from '../data/graphicPlacement';
+import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,screenToGraphicPoint,rotationFromDrag,graphicRotationHandle} from '../data/graphicPlacement';
 
 // All graphics remain clipped to the approved painted-body mask.
 // The selection box is separate so it can recover a decal dragged over glass.
@@ -31,7 +31,7 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     const d=drag.current;if(!d||d.id!==e.pointerId)return;
     e.preventDefault();e.stopPropagation();
     const p=getPoint(e);
-    const position=d.mode==='resize'?clampPlacement({...d.start,scale:d.start.scale*Math.hypot(p.x-d.start.x,p.y-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.start.x,d.p.y-d.start.y))},view):
+    const position=d.mode==='rotate'?clampPlacement({...d.start,rotation:rotationFromDrag(view,d.start,d.p,p)},view):d.mode==='resize'?clampPlacement({...d.start,scale:d.start.scale*Math.hypot(p.x-d.start.x,p.y-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.start.x,d.p.y-d.start.y))},view):
       clampPlacement({...d.start,x:d.start.x+p.x-d.p.x,y:d.start.y+p.y-d.p.y},view);
     d.position=position;setDraft({item:d.item,view,position});
   };
@@ -64,8 +64,10 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
       </g>)}
     </g>
     {editable&&[...items.filter(item=>item!==active),...items.filter(item=>item===active)].map(item=>{
-      const b=bounds(item),chosen=item===active;
-      return <g key={'handle-'+item} transform={graphicTransform(view,placement(item))}>
+      const b=bounds(item),chosen=item===active,p=placement(item);
+      const rotation=graphicRotationHandle(view,p,b);
+      return <g key={'handle-'+item}>
+        <g transform={graphicTransform(view,p)}>
         <rect {...b} rx="24" fill="transparent" stroke={chosen?'#E0B840':'transparent'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
           tabIndex={0} role="button" aria-label={item==='text'?'Sposta scritta':'Sposta immagine'} onFocus={()=>setSelected(item)} onKeyDown={e=>keyboard(e,item)}
           style={{cursor:'move',touchAction:'none',pointerEvents:'all'}} {...pointerHandlers(item,'move')}/>
@@ -73,6 +75,18 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
           <circle r="75" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
           <circle r="85" fill="transparent" stroke="transparent" strokeWidth="25" vectorEffect="non-scaling-stroke" style={{cursor:'nwse-resize',touchAction:'none',pointerEvents:'all'}} {...pointerHandlers(item,'resize')}/>
         </g>)}
+        </g>
+        {chosen&&<g>
+          <line x1={rotation.top.x} y1={rotation.top.y} x2={rotation.handle.x} y2={rotation.handle.y} stroke="#E0B840" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+          <g transform={`translate(${rotation.handle.x} ${rotation.handle.y})`}>
+            <circle r="100" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+            <path d="M 43 -30 A 52 52 0 1 0 43 30 M 43 -30 L 5 -33 M 43 -30 L 43 -67" fill="none" stroke="#151515" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+            <circle r="105" fill="transparent" stroke="transparent" strokeWidth="28" vectorEffect="non-scaling-stroke"
+              tabIndex={0} role="button" aria-label={item==='text'?'Ruota scritta':'Ruota immagine'} style={{cursor:'grab',touchAction:'none',pointerEvents:'all'}}
+              onKeyDown={e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,rotation:p.rotation+(e.key==='ArrowRight'?5:-5)}));}}
+              {...pointerHandlers(item,'rotate')}/>
+          </g>
+        </g>}
       </g>;
     })}
   </g>;
