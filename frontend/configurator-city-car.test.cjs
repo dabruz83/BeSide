@@ -157,3 +157,43 @@ test('material kinds and view-dependent palettes cover the catalog; generated te
   assert.equal(m.materialTextureUrls().length,5);
   for(const url of m.materialTextureUrls())assert.equal(fs.readFileSync(path.join(__dirname,'public',url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 });
+test('microtextures use comparable unit scale, directional brushing, and supergloss swatches', async()=>{
+  const {getFilmMaterial,textureRotation,filmSwatchStyle}=await load('data/filmMaterials.js');
+  const {FILM_CATALOG_3M}=await load('data/filmCatalog3M.js');
+  const v=code=>FILM_CATALOG_3M.find(p=>p.code==='2080-'+code);
+  const carbon=getFilmMaterial(v('CFS12')).texture,matrix=getFilmMaterial(v('MX12')).texture,
+    shadow=getFilmMaterial(v('SB12')).texture,brushed=getFilmMaterial(v('BR201')).texture;
+  assert.ok(Math.abs(carbon.size/4-matrix.size/8)<1);
+  assert.ok(Math.abs(shadow.size/8-matrix.size/8)<2);
+  assert.ok(brushed.size>4*brushed.height);
+  assert.equal(textureRotation(brushed,'front','full_wrap'),-6);
+  assert.equal(textureRotation(brushed,'rear','full_wrap'),3);
+  assert.equal(textureRotation(brushed,'front','cofano'),-27);
+  assert.ok(filmSwatchStyle(v('HG12')).backgroundImage.includes('linear-gradient'));
+  assert.ok(getFilmMaterial(v('HGP278')).clearcoat);
+  assert.ok(getFilmMaterial(v('HG212')).clearcoat);
+  for(const t of [carbon,shadow,brushed])assert.ok(fs.existsSync(path.join(__dirname,'public',t.src.split('?')[0])));
+});
+test('brushed full wrap automatically restores longitudinal hood grain without changing priced state', async()=>{
+  const {getCityCarWrapOverlays,CITY_CAR_MASKS}=await load('data/cityCarRenderAssets.js');
+  const {FILM_CATALOG_3M}=await load('data/filmCatalog3M.js');
+  const brushed=FILM_CATALOG_3M.find(p=>p.code==='2080-BR201'),red=FILM_CATALOG_3M.find(p=>p.code==='2080-G13');
+  const layers=getCityCarWrapOverlays({full_wrap:brushed},'front');
+  assert.deepEqual(layers.map(l=>l.zone),['full_wrap','cofano','specchietti']);
+  assert.equal(layers[1].mask,CITY_CAR_MASKS.cofano.front);
+  assert.equal(layers[1].material.texture.kind,'brushed');
+  const contrast=getCityCarWrapOverlays({full_wrap:brushed,cofano:red},'front');
+  assert.equal(contrast[1].hex,red.hex);
+  assert.equal(contrast[1].material.texture,undefined);
+  assert.deepEqual(getCityCarWrapOverlays({full_wrap:brushed},'rear').map(l=>l.zone),['full_wrap','specchietti']);
+});
+test('supergloss increases specular highlights but retains dark midtones', async()=>{
+  const {colorTransferForLayer,makeCityCarColorLayer}=await load('data/cityCarRenderAssets.js');
+  const normal=makeCityCarColorLayer('full_wrap','front','#19191b','lucida');
+  const ultra=makeCityCarColorLayer('full_wrap','front','#19191b','alta_lucida');
+  const [normalR]=colorTransferForLayer(normal).map(s=>s.split(' ').map(Number));
+  const [ultraR]=colorTransferForLayer(ultra).map(s=>s.split(' ').map(Number));
+  assert.ok(ultraR[32]>normalR[32]+.20);
+  assert.ok(ultraR[16]<=normalR[16]);
+  assert.ok(ultraR.every(x=>x>=0&&x<=1));
+});

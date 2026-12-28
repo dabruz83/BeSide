@@ -41,7 +41,7 @@ export const CITY_CAR_WHITE_BASE = {
 export function makeCityCarColorLayer(zoneId, view, hex, finish = 'lucida', variant = {}) {
   const src = CITY_CAR_MASKS[zoneId]?.[view];
   return src && /^#[0-9a-f]{6}$/i.test(hex) ? {
-    mask:src, hex, finish, mirror:zoneId==='specchietti', source:CITY_CAR_WHITE_BASE[view],
+    mask:src, zone:zoneId, hex, finish, mirror:zoneId==='specchietti', source:CITY_CAR_WHITE_BASE[view],
     material:getFilmMaterial({...variant,hex,finish:variant.finish||finish},view),
   } : null;
 }
@@ -59,10 +59,11 @@ export function getCityCarWrapOverlays(zoneSelections = {}, view) {
     // The full body excludes the OEM mirror housings, which have different reference shading.
     layers.push(layerForVariant('full_wrap',view,full));
   }
+  const brushedFull=full?.renderMode==='mask' && getFilmMaterial(full,view).texture?.kind==='brushed';
   for(const zoneId of ['cofano','tetto','specchietti']) {
     const override=layerForVariant(zoneId,view,zoneSelections[zoneId]);
     if(override) layers.push(override);
-    else if(zoneId==='specchietti' && full?.renderMode==='mask') layers.push(layerForVariant(zoneId,view,full));
+    else if((zoneId==='specchietti'||(brushedFull && zoneId==='cofano')) && full?.renderMode==='mask') layers.push(layerForVariant(zoneId,view,full));
   }
   return layers.filter(Boolean);
 }
@@ -73,12 +74,17 @@ export const CITY_CAR_LUMA_MATRIX = '0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.07
 export function colorTransferForLayer({hex, finish, mirror, material}) {
   const parse=value=>value.match(/[0-9a-f]{2}/gi).map(c=>parseInt(c,16)/255);
   const channels = parse(hex);
-  const highlight = {opaca:0.11,satinata:0.19,alta_lucida:0.36,texture:0.16}[finish] ?? 0.28;
+  const highGloss=finish==='alta_lucida'||material?.clearcoat;
+  const highlight = {opaca:0.11,satinata:0.19,texture:0.16}[finish] ?? 0.28;
   const palette=material?.colors?.map(parse);
   return channels.map((channel,k)=>Array.from({length:33},(_,i)=>{
     const l=mirror ? Math.min(1,156/255+(i/32)*0.68) : i/32;
-    const shade=Math.pow(l,2.1);
-    const spec=highlight*Math.pow(Math.max(0,(l-.83)/.17),2.1);
+    const shade=Math.pow(l,highGloss?2.36:2.1);
+    // Clearcoat: deeper midtones, pronounced shoulder and bright specular peak
+    // only where the reference photo already contains reflected light.
+    const spec=highGloss
+      ? 0.09*Math.pow(Math.max(0,(l-.65)/.35),2.0)+0.48*Math.pow(Math.max(0,(l-.84)/.16),4.2)
+      : highlight*Math.pow(Math.max(0,(l-.83)/.17),2.1);
     // Flip changes hue across the original lighting; pearl adds a tinted reflection.
     const flip=material?.kind==='flip' && palette;
     const a=flip?palette[0][k]:channel;

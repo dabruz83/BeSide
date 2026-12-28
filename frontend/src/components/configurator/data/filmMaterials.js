@@ -26,46 +26,55 @@ const pearlReflections = {
   GP276:'#80c9a8',GP246:'#b0dc8b',
 };
 const tiles = {
-  carbon:{file:'carbon-twill.png',size:168,swatchSize:32,opacity:0.72,blend:'overlay'},
-  brushed:{file:'brushed-metal.png',size:240,swatchSize:44,opacity:0.62,blend:'overlay'},
+  carbon:{file:'carbon-twill.png',size:63,swatchSize:13,opacity:0.70,blend:'overlay',revision:2},
+  brushed:{file:'brushed-metal.png',size:600,height:96,swatchSize:46,swatchHeight:14,opacity:0.48,blend:'overlay',revision:2},
   matrix:{file:'matrix.png',size:126,swatchSize:29,opacity:0.72,blend:'overlay'},
-  shadow:{file:'shadow-black.png',size:660,swatchSize:48,opacity:0.56,blend:'overlay'},
+  shadow:{file:'shadow-black.png',size:116,swatchSize:26,opacity:0.72,blend:'overlay',revision:2},
   pearl:{file:'microflakes.png',size:145,swatchSize:25,opacity:0.19,blend:'overlay'},
   metallic:{file:'microflakes.png',size:145,swatchSize:25,opacity:0.34,blend:'overlay'},
 };
 function withTile(kind) {
   const tile=tiles[kind];
-  return {kind,...tile,src:root+'/'+tile.file};
+  return {kind,...tile,src:root+'/'+tile.file+(tile.revision?'?v='+tile.revision:'')};
+}
+export function textureRotation(texture,view,zone='full_wrap') {
+  if(texture?.kind==='carbon')return view==='rear'?13:-13;
+  if(texture?.kind!=='brushed')return 0;
+  if(zone==='cofano')return -27;
+  if(zone==='tetto')return view==='rear'?6:-6;
+  return view==='rear'?3:-6;
 }
 export function getFilmMaterial(variant={},view='front') {
   const code=String(variant.code||'').split('-').at(-1).toUpperCase();
   const hex=/^#[0-9a-f]{6}$/i.test(variant.hex||'')?variant.hex:'#85858a';
   const finish=variant.finish;
+  const clearcoat=variant.surfaceFinish==='alta_lucida'||finish==='alta_lucida';
   if(finish==='cangiante'){
     const palette=flipPalettes[code]||[hex,'#8267a6','#a5c9ca',hex];
     const colors=view==='rear'?[palette[2],palette[3],palette[0],palette[1]]:palette;
-    return {kind:'flip',colors,amount:0.76,texture:withTile('pearl')};
+    return {kind:'flip',clearcoat,colors,amount:0.76,texture:withTile('pearl')};
   }
   if(finish==='perlescente'){
     const light=pearlReflections[code]||'#e4e6ed';
-    return {kind:'pearl',colors:view==='rear'?[light,hex,hex,light]:[hex,light,hex,light],amount:0.38,texture:withTile('pearl')};
+    return {kind:'pearl',clearcoat,colors:view==='rear'?[light,hex,hex,light]:[hex,light,hex,light],amount:0.38,texture:withTile('pearl')};
   }
   if(finish==='carbonio')return {kind:'texture',texture:withTile('carbon')};
   if(finish==='texture')return {kind:'texture',texture:withTile(code.startsWith('BR')?'brushed':code.startsWith('MX')?'matrix':'shadow')};
-  if(finish==='metallizzata')return {kind:'texture',texture:withTile('metallic')};
-  return {kind:'solid'};
+  if(finish==='metallizzata')return {kind:'texture',clearcoat,texture:withTile('metallic')};
+  return {kind:'solid',clearcoat};
 }
 export function filmSwatchStyle(variant={}) {
   const material=getFilmMaterial(variant);
   const backgroundColor=variant.hex||'#4A4A55';
+  const gloss='linear-gradient(145deg, rgba(255,255,255,.65) 0%, rgba(255,255,255,.22) 23%, transparent 36%, transparent 67%, rgba(255,255,255,.46) 76%, transparent 90%)';
   if(material.colors)return {
-    backgroundColor,backgroundImage:'linear-gradient(125deg, '+material.colors.join(', ')+')',
+    backgroundColor,backgroundImage:(material.clearcoat?gloss+', ':'')+'linear-gradient(125deg, '+material.colors.join(', ')+')',
   };
   if(material.texture)return {
-    backgroundColor,backgroundImage:'url("'+material.texture.src+'")',
-    backgroundSize:material.texture.swatchSize+'px',backgroundBlendMode:'overlay',
+    backgroundColor,backgroundImage:(material.clearcoat?gloss+', ':'')+'url("'+material.texture.src+'")',
+    backgroundSize:(material.clearcoat?'100% 100%, ':'')+material.texture.swatchSize+'px '+(material.texture.swatchHeight||material.texture.swatchSize)+'px',backgroundBlendMode:material.clearcoat?'screen, overlay':'overlay',
   };
-  return {backgroundColor};
+  return material.clearcoat?{backgroundColor,backgroundImage:gloss}:{backgroundColor};
 }
 export function materialTextureUrls() {
   return [...new Set(Object.values(tiles).map(t=>root+'/'+t.file))];

@@ -22,20 +22,24 @@ write('carbon-twill.png',(x,y)=>{
  return (vertical?63:86)+(vertical?102:91)*ribbon+strands-edge+8*(noise(x,y)-.5);
 });
 write('brushed-metal.png',(x,y)=>{
- // Horizontal hairlines with varying length, a low amplitude cross-grain.
- const row=noise(0,y),variation=23*Math.sin(TAU*(x/128+y/32));
- return 113+100*(row-.5)+variation+32*(noise(x,y)-.5);
+ // Fine, straight grain with elongated variation; no broad diagonal waves.
+ const band=Math.floor(y/7),t=(y%7)/7;
+ const a=noise(0,band),b=noise(0,(band+1)%19);
+ const row=a+(b-a)*t;
+ return 127+72*(row-.5)+9*Math.sin(TAU*(x/128+noise(17,band)))+16*(noise(x,y)-.5);
 });
 write('matrix.png',(x,y)=>{
  const a=x%16,b=y%16;
  const rounded=(a<2||a>13||b<2||b>13)?76:151;
  return rounded+25*Math.sin(a*TAU/16)*Math.cos(b*TAU/16)+16*(noise(x,y)-.5);
 });
+// Subtle repeating staggered geometric microtexture, distinct from Matrix.
+// Keep each unit close to Matrix's 16px pitch, not broad irregular camouflage.
 write('shadow-black.png',(x,y)=>{
- const u=x/N*TAU,v=y/N*TAU;
- const f=Math.sin(2*u+1.6*Math.cos(v))+Math.cos(3*v-1.1*Math.sin(u))+.7*Math.sin(3*u+2*v);
- const tone=f>.85?172:f>-.3?120:78;
- return tone+11*(noise(x,y)-.5);
+ const row=Math.floor(y/16),a=(x+(row%2)*8)%16,b=y%16;
+ const bevel=(a<2||b<2||a>13||b>13)?78:158;
+ const diagonal=((a+b)%16<8)?5:-5;
+ return bevel+diagonal+10*(noise(x,y)-.5);
 });
 write('microflakes.png',(x,y)=>{
  const a=noise(x,y);return a>.975?230:a<.02?43:125+24*(a-.5);
