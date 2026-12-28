@@ -140,8 +140,8 @@ function configuratorReducer(state, action) {
 }
 
 // Hook principale
-export function useConfigurator() {
-  const storageKey = 'beside:wrap-draft:v1';
+export function useConfigurator(scope = 'professional') {
+  const storageKey = 'beside:wrap-draft:v1:' + scope;
   const [state, dispatch] = useReducer(configuratorReducer, initialState, (defaults) => {
     try {
       const draft = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
@@ -154,7 +154,7 @@ export function useConfigurator() {
       const { customerEmail, gdprConsent, ...draft } = state;
       sessionStorage.setItem(storageKey, JSON.stringify(draft));
     } catch { /* Storage may be unavailable in private browsing. */ }
-  }, [state]);
+  }, [state, storageKey]);
 
   // Actions
   const setVehicle = useCallback((vehicleId) => {
