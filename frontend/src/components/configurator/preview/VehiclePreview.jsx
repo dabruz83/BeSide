@@ -83,7 +83,18 @@ export const VehiclePreview = ({
                     </filter>
                   </defs>
                   <g mask={`url(#${glassMask})`}>
-                    <image href={viewAsset} {...frame} filter={`url(#${glassFilter})`} />
+                    {view === 'front' ? (
+                      // Composite the showroom through the source PNG's translucent
+                      // glass before applying the approved VLT curve. Otherwise
+                      // transparent pixels bypass the tint and expose the bright stage.
+                      <g filter={`url(#${glassFilter})`}>
+                        <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY}
+                          width={frameWidth} height={frameHeight} preserveAspectRatio="none" />
+                        <image href={viewAsset} {...frame} />
+                      </g>
+                    ) : (
+                      <image href={viewAsset} {...frame} filter={`url(#${glassFilter})`} />
+                    )}
                   </g>
                 </g>;
               }

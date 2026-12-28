@@ -260,6 +260,12 @@ test('Refined rear windshield shape is present for all VLT levels', () => {
   assert.match(renderer,/href=\{glassShape\}/);
 });
 
+test('Front VLT filters transmitted showroom light as well as the translucent source glass', () => {
+  const renderer=fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
+  assert.match(renderer,/const curve = glassTintTransfer\(Number\(glassLevel\[1\]\)\)/);
+  assert.match(renderer,/view === 'front' \? \(\s*\/\/ Composite[\s\S]*?<g filter=\{[^\n]*glassFilter[^\n]*\}>[\s\S]*?premium-depth\.webp[\s\S]*?<image href=\{viewAsset\} \{\.\.\.frame\} \/>[\s\S]*?<\/g>\s*\) : \(\s*<image href=\{viewAsset\} \{\.\.\.frame\} filter=/);
+});
+
 test('All 237 catalog codes match the correct catalog finish tariff, including optical effects', async () => {
   const {FILM_CATALOG_3M,CATALOG_FINISHES,catalogPriceFinish}=await load('data/filmCatalog3M.js');
   const {calculateManualPrice,requestLines,finishCategory}=await load('utils/manualPricing.js');
