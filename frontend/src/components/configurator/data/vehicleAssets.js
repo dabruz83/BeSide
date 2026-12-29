@@ -92,17 +92,17 @@ export const VEHICLE_ASSETS = [
     name: 'Pulmino',
     order: 5,
     sourceFolder: 'Auto pulmino',
-    home: '/assets/vehicles/minibus/Buzz-home2.png',
+    home: '/assets/vehicles/minibus/v1/base/bianco-front.webp',
     homeCandidates: ['Buzz-home2.png', 'Buzz-HOME.png', 'Buzz-Cargo-2.png'],
     views: { front: 'Colori base/*.png', rear: null },
-    runtimeViews: { front: '/assets/vehicles/minibus/base/bianco.png', rear: null },
-    zones: ['fiancate', 'vetri scuri'],
+    runtimeViews: { front: '/assets/vehicles/minibus/v1/base/bianco-front.webp', rear: '/assets/vehicles/minibus/v1/base/bianco-rear.webp' },
+    zones: ['cofano', 'tetto', 'specchietto', 'faro posteriore', 'vetri scuri'],
     layers: {
       fiancate: 'fiancate/*.png',
       vetri: 'vetri scuri/*.png',
     },
     graphics: ['grafiche/front/*.png', 'grafiche/rear/*.png'],
-    notes: ['Sono presenti tre immagini home e nessuna base rear PNG identificabile.'],
+    notes: ['Due viste passeggeri approvate, maschere dedicate e cinque colori base.'],
   },
 ];
 

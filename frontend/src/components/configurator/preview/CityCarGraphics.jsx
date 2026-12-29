@@ -1,7 +1,7 @@
 import {motifBounds} from '../data/graphicMotifs';
 import {useRef,useState,useLayoutEffect} from 'react';
 import {colorMatrixForHex} from '../data/cityCarRenderAssets';
-import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,screenToGraphicPoint,rotationFromScrub,graphicRotationHandle} from '../data/graphicPlacement';
+import {graphicPlacement,graphicTransform,graphicContentTransform,clampPlacement,withGraphicPlacement,screenToGraphicPoint,rotationFromScrub,graphicRotationHandle} from '../data/graphicPlacement';
 
 // All graphics remain clipped to the approved painted-body mask.
 // The selection box is separate so it can recover a decal dragged over glass.
@@ -76,12 +76,12 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
   return <g ref={root} style={editable?interactionStyle:undefined} onContextMenu={editable?blockNative:undefined} onDragStart={editable?blockNative:undefined}>
     <defs>
       <mask id={id+'-body'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}><image href={mask} {...frame}/></mask>
-      {motif&&<mask id={id+'-motif'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}>{motifPreset?<g transform={graphicTransform(view,placement('motif'),vehicle,'motif')}><image href={motif} {...bounds('motif')} preserveAspectRatio="none" transform={view==='rear'&&motifPreset.mirror?'scale(-1 1)':undefined}/></g>:<image href={motif} {...frame}/>}</mask>}
+      {motif&&<mask id={id+'-motif'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}>{motifPreset?<g transform={graphicContentTransform(view,placement('motif'),vehicle,'motif',view==='rear'&&motifPreset.mirror)}><image href={motif} {...bounds('motif')} preserveAspectRatio="none"/></g>:<image href={motif} {...frame}/>}</mask>}
       {motif&&<filter id={id+'-color'} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={colorMatrixForHex(color)}/></filter>}
     </defs>
     <g mask={`url(#${id}-body)`} pointerEvents="none">
       {motif&&<image href={source} {...frame} mask={`url(#${id}-motif)`} filter={`url(#${id}-color)`}/>}
-      {items.filter(item=>item!=='motif').map(item=><g key={item} transform={graphicTransform(view,placement(item),vehicle,item)}>
+      {items.filter(item=>item!=='motif').map(item=><g key={item} transform={graphicContentTransform(view,placement(item),vehicle,item)}>
         {item==='image'?<image href={g.logo.data} x="-600" y="-225" width="1200" height="450" preserveAspectRatio="xMidYMid meet" opacity=".97"/>:
           <text x="0" y="65" textAnchor="middle" fill={color} fontFamily="Arial, Helvetica, sans-serif" fontWeight="bold" fontSize="200" {...(g.text.length>12?{textLength:1500,lengthAdjust:'spacingAndGlyphs'}:{})}>{g.text}</text>}
       </g>)}

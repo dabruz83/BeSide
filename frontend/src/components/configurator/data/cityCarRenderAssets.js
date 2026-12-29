@@ -49,9 +49,9 @@ export function buildCityGraphic(selection={},presets=GRAPHIC_PRESETS,vehicle='c
   const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Immagine personalizzata':''].filter(Boolean).join(' · ');
   const layout=Object.fromEntries(GRAPHIC_VIEWS.map(view=>[view,Object.fromEntries(GRAPHIC_ITEMS.filter(item=>item!=='motif'||preset).map(item=>[item,graphicPlacement(g,view,item,vehicle)]))]));
   const positions=GRAPHIC_VIEWS.flatMap(view=>GRAPHIC_ITEMS.filter(item=>item==='motif'?preset:item==='text'?text.trim():g.logo).map(item=>{
-    const {x,y,scale,rotation}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='motif'?'motivo':item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale+' · '+rotation+'°';
+    const {x,y,scale,rotation,flipX,flipY}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='motif'?'motivo':item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale+' · '+rotation+'°'+(flipX?' · specchio H':'')+(flipY?' · specchio V':'');
   }));
-  return {...g,preset:preset?.id||'',text,layout,label,code:vehicle==='suv'?'suv-graphics':vehicle==='station_wagon'?'wagon-graphics':'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
+  return {...g,preset:preset?.id||'',text,layout,label,code:vehicle==='minibus'?'minibus-graphics':vehicle==='suv'?'suv-graphics':vehicle==='station_wagon'?'wagon-graphics':'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
 }
 export function getCityGraphicOverlay(selection,view) {
   if(!selection)return null;

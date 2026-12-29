@@ -72,7 +72,8 @@ class TestPriceEngine(unittest.TestCase):
         suv_rows=[{**entry,"vehicle":"suv"} for entry in rows]
         self.assertEqual(estimate(suv_rows,lines,"suv")["min_cents"],155000)
         self.assertEqual(estimate([{**entry,"vehicle":"wagon"} for entry in rows],lines,"wagon")["min_cents"],155000)
-        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("minivan",lines)]:
+        self.assertEqual(estimate([{**entry,"vehicle":"minivan"} for entry in rows],lines,"minivan")["min_cents"],155000)
+        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("commercial_large",lines)]:
             with self.assertRaises(HTTPException): estimate(rows,items,vehicle)
 
 

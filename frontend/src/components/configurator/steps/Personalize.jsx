@@ -104,7 +104,7 @@ export const Personalize = ({
     setFinishFilter('all');
     const chosen=zoneSelections[item.id];
     if(chosen) setSeriesFilter(chosen.series || 'legacy');
-    else if((vehicle==='suv'||vehicle==='station_wagon'||item.id==='full_wrap') && seriesFilter==='legacy') setSeriesFilter('2080');
+    else if((vehicle==='suv'||vehicle==='station_wagon'||vehicle==='minibus'||item.id==='full_wrap') && seriesFilter==='legacy') setSeriesFilter('2080');
     // Only the hood has no rear-facing asset. Other catalog colors never switch views.
     if(item.zone && !item.zone.variants.some(variant=>variant.views?.[view])) onViewChange(view==='front'?'rear':'front');
   };
@@ -396,7 +396,7 @@ export const Personalize = ({
         <label className="mb-3 block text-xs text-[#AAA]">
           Serie
           <select value={seriesFilter} onChange={event=>{setSeriesFilter(event.target.value);setFinishFilter('all');}} className="mt-1 block w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-white">
-            {CATALOG_SERIES.filter(s=>(vehicle!=='suv'&&vehicle!=='station_wagon'&&currentZone!=='full_wrap')||s.id!=='legacy').map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
+            {CATALOG_SERIES.filter(s=>(vehicle!=='suv'&&vehicle!=='station_wagon'&&vehicle!=='minibus'&&currentZone!=='full_wrap')||s.id!=='legacy').map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
         {seriesFilter==='1080' && <p className="mb-2 text-xs text-[#AAA]">Serie storica: disponibilità da confermare con l’installatore.</p>}

@@ -32,7 +32,9 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
   const items=[preset?.views[view]?{id:'motif',label:'Motivo'}:null,g.text?.trim()?{id:'text',label:'Scritta'}:null,g.logo?.data?{id:'image',label:'Immagine'}:null].filter(Boolean);
   const active=items.find(item=>item.id===selectedItem)||items[0];
-  const angle=active?graphicPlacement(g,view,active.id,vehicle).rotation:0;
+  const position=active?graphicPlacement(g,view,active.id,vehicle):{};
+  const angle=position.rotation??0;
+  const flip=axis=>{if(active)update({layout:withGraphicPlacement(g,view,active.id,{...position,[axis]:!position[axis]},vehicle).layout});};
   const rotate=rotation=>{
     if(!active)return;
     const next=withGraphicPlacement(g,view,active.id,{...graphicPlacement(g,view,active.id,vehicle),rotation},vehicle);
@@ -68,13 +70,17 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
     {active&&<div className="space-y-2 rounded-lg border border-[#333344] p-2.5">
       <div className="flex items-center justify-between gap-2 text-xs text-[#AAA]">
         <span>Inclinazione</span>
-        {items.length>1?<select aria-label="Elemento da ruotare" value={active.id} onChange={e=>onSelectItem?.(e.target.value)} className="min-w-0 rounded border border-[#444] bg-[#1A1A2E] px-2 py-1.5 text-white">{items.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select>:<span>{active.label}</span>}
+        {items.length>1?<select aria-label="Elemento da trasformare" value={active.id} onChange={e=>onSelectItem?.(e.target.value)} className="min-w-0 rounded border border-[#444] bg-[#1A1A2E] px-2 py-1.5 text-white">{items.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select>:<span>{active.label}</span>}
       </div>
       <div className="flex items-center gap-2">
         <button type="button" className={nudge} aria-label="Ruota a sinistra di un grado" onClick={()=>rotate(angle-1)}>−1°</button>
         <output aria-label="Angolo della grafica" className="flex-1 text-center text-sm font-semibold tabular-nums text-[#E0B840]">{angle}°</output>
         <button type="button" className={nudge} aria-label="Ruota a destra di un grado" onClick={()=>rotate(angle+1)}>+1°</button>
         <button type="button" className={nudge+' px-2'} aria-label="Azzera inclinazione" onClick={()=>rotate(0)}>0°</button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={nudge+' px-2 '+(position.flipX?'!border-[#E0B840] !text-[#E0B840]':'')} aria-pressed={!!position.flipX} onClick={()=>flip('flipX')}>↔ Specchia orizz.</button>
+        <button type="button" className={nudge+' px-2 '+(position.flipY?'!border-[#E0B840] !text-[#E0B840]':'')} aria-pressed={!!position.flipY} onClick={()=>flip('flipY')}>↕ Specchia vert.</button>
       </div>
     </div>}
     {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sul motivo, sulla scritta o sull’immagine nell’anteprima. Trascina per spostare; usa gli angoli dorati per ridimensionare e trascina la maniglia dorata di rotazione a sinistra o a destra per inclinare, oppure usa i pulsanti ±1°. Puoi regolare ogni vista separatamente.</p>}

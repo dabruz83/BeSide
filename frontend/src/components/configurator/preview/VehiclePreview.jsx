@@ -1,3 +1,4 @@
+import {MINIBUS_CANVAS,MINIBUS_VIEW_BOX,MINIBUS_SHADOWS} from '../data/minibusRenderAssets';
 import {STATION_CANVAS,STATION_VIEW_BOX,STATION_SHADOWS} from '../data/stationRenderAssets';
 import { useId } from 'react';
 import { motion } from 'framer-motion';
@@ -36,7 +37,7 @@ export const VehiclePreview = ({
       </div>
     );
   }
-  const suv=vehicleType==='suv',station=vehicleType==='station_wagon',maskedVehicle=suv||station;
+  const suv=vehicleType==='suv',station=vehicleType==='station_wagon',minibus=vehicleType==='minibus',maskedVehicle=suv||station||minibus;
   if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || maskedVehicle || isCommercial(vehicleType)) {
     const commercial = isCommercial(vehicleType);
     // City Car original PNGs include portions of a white stage; isolate the
@@ -44,10 +45,10 @@ export const VehiclePreview = ({
     // Other vehicles retain their approved preview until showroom-ready assets exist.
     const showroom = !commercial;
     const showroomRoot = '/assets/vehicles/showroom';
-    const groundShadow = station ? STATION_SHADOWS[view] : suv ? SUV_SHADOWS[view] : showroom ? `${showroomRoot}/city-${view}-shadow.png` : null;
+    const groundShadow = minibus ? MINIBUS_SHADOWS[view] : station ? STATION_SHADOWS[view] : suv ? SUV_SHADOWS[view] : showroom ? `${showroomRoot}/city-${view}-shadow.png` : null;
     const silhouetteId = `${idPrefix}-silhouette`;
-    const { width, height } = commercial ? COMMERCIAL_CANVAS : station ? STATION_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
-    const viewBox= commercial ? [0,0,width,height] : station ? STATION_VIEW_BOX[view] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
+    const { width, height } = commercial ? COMMERCIAL_CANVAS : minibus ? MINIBUS_CANVAS : station ? STATION_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
+    const viewBox= commercial ? [0,0,width,height] : minibus ? MINIBUS_VIEW_BOX[view] : station ? STATION_VIEW_BOX[view] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
