@@ -1,5 +1,5 @@
-import {useState} from 'react';
-import {COMMERCIAL_COLORS, commercialFinalAssets, commercialOverlays} from '../data/commercialAssets';
+import {useState,useRef,useId} from 'react';
+import {COMMERCIAL_COLORS, commercialMask, commercialFinalAssets, commercialOverlays} from '../data/commercialAssets';
 import {FILM_CATALOG_3M,CATALOG_SERIES,CATALOG_FINISHES} from '../data/filmCatalog3M';
 import {filmSwatchStyle} from '../data/filmMaterials';
 import {VehiclePreview} from '../preview/VehiclePreview';
@@ -9,30 +9,39 @@ import {BeforeAfterSlider} from '../preview/BeforeAfterSlider';
 const layouts=[['minimal','Minimal'],['diagonal','Diagonale'],['lower','Fascia inferiore'],['wave','Onda'],['geo','Geometrica'],['half','Half wrap']];
 const fields=[['company','Nome azienda'],['activity','Attività / slogan'],['phone','Telefono'],['email','Email'],['website','Sito web'],['address','Indirizzo']];
 const safeColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
-function CompactArtwork({graphic:g,view}){
+function CompactArtwork({graphic:g,view,editable,selected,setSelected,onChange}){
+  const drag=useRef(null),[draft,setDraft]=useState(null),uid=useId();
   if(!g)return null;
   const rear=view==='rear', p=safeColor(g.primary,'#173c65'), q=safeColor(g.secondary,'#ed8b35'), ink=safeColor(g.ink,'#253746');
   const side=rear?'M760 150 L1050 180 L1090 390 L1120 550 L980 570 L950 510 L770 500Z':'M1040 190 L1350 170 L1390 350 L1370 450 L1240 500 L1050 530Z';
-  const id='compact-art-'+view;
+  const id='compact-art-'+uid;
+  const posFor=k=>draft?.key===k?draft.pos:(g.placements?.[view]?.[k]||{x:0,y:0,scale:1,rotation:0});
+  const point=e=>{const svg=e.currentTarget.ownerSVGElement;return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());};
+  const handlers=(key,mode,cx,cy)=>({onPointerDown:e=>{if(!editable||e.button>0)return;e.preventDefault();e.stopPropagation();setSelected(key);const p=point(e),start=posFor(key);drag.current={key,mode,p,start,cx,cy,id:e.pointerId,clientX:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);},onPointerMove:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;e.preventDefault();const p=point(e),v={...d.start};if(d.mode==='move'){v.x=Math.max(-1200,Math.min(1200,v.x+p.x-d.p.x));v.y=Math.max(-700,Math.min(700,v.y+p.y-d.p.y));}else if(d.mode==='rotate')v.rotation=Math.round(d.start.rotation+(e.clientX-d.clientX)*.7);else v.scale=Math.max(.2,Math.min(4,d.start.scale*Math.hypot(p.x-d.cx-d.start.x,p.y-d.cy-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.cx-d.start.x,d.p.y-d.cy-d.start.y))));d.pos=v;setDraft({key:d.key,pos:v});},onPointerUp:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;drag.current=null;setDraft(null);if(d.pos)onChange({placements:{...g.placements,[view]:{...g.placements?.[view],[d.key]:d.pos}}});},onPointerCancel:()=>{drag.current=null;setDraft(null);},onLostPointerCapture:()=>{drag.current=null;setDraft(null);}});
+  const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale})`;};
+  const handles=(k,x,y,w,h,angle=0)=>editable&&<g transform={transform(k,x,y,angle)} style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none',pointerEvents:'all'}}><rect x={-w/2} y={-h/2} width={w} height={h} fill="transparent" stroke={selected===k?'#E0B840':'transparent'} vectorEffect="non-scaling-stroke" {...handlers(k,'move',x,y)}/>{selected===k&&<><circle cx={w/2} cy={h/2} r="18" fill="#E0B840" {...handlers(k,'resize',x,y)}/><circle cy={-h/2-35} r="18" fill="#E0B840" {...handlers(k,'rotate',x,y)}/></>}</g>;
   const contacts=fields.slice(2).filter(([k])=>g[k]);
-  const block=(x,y,w,angle)=> <g transform={`translate(${x} ${y}) rotate(${angle})`} fill={ink} fontFamily="Inter, Arial, sans-serif" fontWeight="500">{contacts.map(([k],i)=><g key={k} transform={`translate(0 ${i*19})`}>{g.icons!==false&&<g fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{k==='phone'?<path d="M1 1h4l2 4-2 2q2 4 6 6l2-2 4 2v4Q2 18 1 1Z" transform="scale(.65)"/>:k==='email'?<><rect x="0" y="1" width="12" height="9" rx="1"/><path d="m1 2 5 4 5-4"/></>:k==='website'?<><circle cx="6" cy="6" r="5"/><path d="M1 6h10M6 1q-5 5 0 10q5-5 0-10"/></>:<><path d="M6 13Q-4 3 6 0Q16 3 6 13Z"/><circle cx="6" cy="4" r="1.5"/></>}</g>}<text x={g.icons===false?0:18} y="10" fontSize={Math.min(15,w/Math.max(1,String(g[k]).length)*1.6)}>{String(g[k]).slice(0,100)}</text></g>)}</g>;
+  const block=(x,y,w,angle,key)=> <g transform={transform(key,x,y,angle)} fill={ink} fontFamily="Inter, Arial, sans-serif" fontWeight="500">{contacts.map(([k],i)=><g key={k} transform={`translate(0 ${i*19})`}>{g.icons!==false&&<g fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{k==='phone'?<path d="M1 1h4l2 4-2 2q2 4 6 6l2-2 4 2v4Q2 18 1 1Z" transform="scale(.65)"/>:k==='email'?<><rect x="0" y="1" width="12" height="9" rx="1"/><path d="m1 2 5 4 5-4"/></>:k==='website'?<><circle cx="6" cy="6" r="5"/><path d="M1 6h10M6 1q-5 5 0 10q5-5 0-10"/></>:<><path d="M6 13Q-4 3 6 0Q16 3 6 13Z"/><circle cx="6" cy="4" r="1.5"/></>}</g>}<text x={g.icons===false?0:18} y="10" fontSize={Math.min(15,w/Math.max(1,String(g[k]).length)*1.6)}>{String(g[k]).slice(0,100)}</text></g>)}</g>;
   const pos=g.positions?.[view]||{};
   return <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1600 977" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    <defs><clipPath id={id}><path d={side}/></clipPath></defs>
-    <g clipPath={`url(#${id})`}><g transform={rear?'translate(750 140) scale(.8 1)':'translate(1030 165)'}>
+    <defs><mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="977" style={{maskType:'alpha'}}><image href={commercialMask('commercial_compact',view)} width="1600" height="977" preserveAspectRatio="none"/></mask></defs><g mask={`url(#${id})`}>
+    <g transform={transform('motif',rear?930:1210,rear?340:350,rear?8:-10)}><g transform="translate(-200 -200)" opacity=".92">
     {g.layout==='diagonal'&&<><path d="M0 0H85L240 400H0Z" fill={p}/><path d="M85 0H100L255 400H240Z" fill={q}/></>}
     {g.layout==='lower'&&<><path d="M0 245H400V400H0Z" fill={p}/><path d="M0 235H400V245H0Z" fill={q}/></>}
     {g.layout==='wave'&&<><path d="M0 100Q150 330 400 180V400H0Z" fill={p}/><path d="M0 100Q150 330 400 180" stroke={q} strokeWidth="12" fill="none"/></>}
     {g.layout==='geo'&&<><path d="M0 0H130L0 280Z" fill={p}/><path d="M0 280L130 400H0Z" fill={q}/></>}
     {g.layout==='half'&&<><path d="M0 0H100L180 400H0Z" fill={p}/><path d="M100 0H110L190 400H180Z" fill={q}/></>}
     </g></g>
-    <g transform={`translate(${(rear?910:1210)+(pos.x||0)} ${(rear?245:265)+(pos.y||0)}) rotate(${rear?6:-5}) scale(${pos.scale||1})`} fill={ink} textAnchor="middle" fontFamily="Inter, Arial, sans-serif">
-      {/^data:image\/png;base64,/.test(g.logo||'')&&<image href={g.logo} x="-90" y="-75" width="180" height="65" preserveAspectRatio="xMidYMid meet"/>}
-      <text y="12" fontSize={Math.min(32,320/Math.max(1,(g.company||'').length)*1.5)} fontWeight="600">{g.company}</text>
-      <text y="36" fontSize={Math.min(17,320/Math.max(1,(g.activity||'').length)*1.5)}>{g.activity}</text>
+    {/^data:image\/png;base64,/.test(g.logo||'')&&<g transform={transform('logo',rear?910:1210,210,rear?6:-5)}><image href={g.logo} x="-90" y="-35" width="180" height="70" preserveAspectRatio="xMidYMid meet"/></g>}
+    {['company','activity'].map((k,i)=><g key={k} transform={transform(k,rear?910:1210,265+i*30,rear?6:-5)}><text fill={ink} textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontSize={i?17:30} fontWeight={i?500:600}>{g[k]}</text></g>)}
+    {block(rear?1140:805,rear?447:458,rear?125:190,rear?3:-9,'contacts')}
+    {rear&&g.rearContacts&&block(275,230,260,0,'rearContacts')}
     </g>
-    {block(rear?1140:805,rear?447:458,rear?125:190,rear?3:-9)}
-    {rear&&g.rearContacts&&block(275,230,260,0)}
+    {g.layout&&g.layout!=='minimal'&&handles('motif',rear?930:1210,rear?340:350,400,400,rear?8:-10)}
+    {g.logo&&handles('logo',rear?910:1210,210,180,70,rear?6:-5)}
+    {['company','activity'].map((k,i)=>g[k]&&<g key={k}>{handles(k,rear?910:1210,265+i*30,Math.max(90,Math.min(300,g[k].length*(i?10:17))),32,rear?6:-5)}</g>)}
+    {contacts.length>0&&handles('contacts',rear?1140:805,rear?447:458,180,90,rear?3:-9)}
+    {rear&&g.rearContacts&&contacts.length>0&&handles('rearContacts',275,230,260,90)}
   </svg>;
 }
 
@@ -42,6 +51,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const [search,setSearch]=useState('');
   const [panel,setPanel]=useState('wrap');
   const [compare,setCompare]=useState(false);
+  const [selected,setSelected]=useState('motif'),[zoom,setZoom]=useState(1),[palette,setPalette]=useState(null);
   const wrap=selections.full_wrap;
   const finalAssets=commercialFinalAssets(vehicle,baseColor,selections);
   const overlays=commercialOverlays(vehicle,view,selections);
@@ -53,17 +63,17 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10000000){setUploadError('Usa PNG, JPEG o WebP fino a 10 MB.');return;}
     try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const ratio=Math.min(1,384/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const logo=canvas.toDataURL('image/png');if(logo.length>160000)throw Error('size');changeGraphic({logo});setUploadError('');}catch{setUploadError('Logo non leggibile o troppo complesso.');}
   };
-  const after=<div className="absolute inset-0"><VehiclePreview vehicleType={vehicle} view={view} assets={finalAssets} overlays={overlays}/>{compact&&<CompactArtwork graphic={graphic} view={view}/>}</div>;
+  const after=<div className="absolute inset-0" style={{transform:`scale(${zoom})`}}><VehiclePreview vehicleType={vehicle} view={view} assets={finalAssets} overlays={overlays}/>{compact&&<CompactArtwork graphic={graphic} view={view} editable={!compare&&panel!=='wrap'} selected={selected} setSelected={setSelected} onChange={changeGraphic}/>}</div>;
   const before=<VehiclePreview vehicleType={vehicle} view={view} assets={assets}/>;
   const choose=color=>onSelect('full_wrap',{...color,assetColor:null});
   const variants=FILM_CATALOG_3M.filter(c=>c.series===series&&(finish==='all'||c.finish===finish||c.surfaceFinish===finish)&&(`${c.label} ${c.code}`).toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-    <section className="min-w-0 overflow-hidden rounded-xl border border-[#D9D9D9] bg-white">
-      <div className="relative aspect-[16/10]">{compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
+    <section className="min-w-0 overflow-hidden rounded-xl border border-[#D9D9D9] bg-white sticky top-0 z-10 self-start">
+      <div className="relative aspect-[16/10] overflow-hidden">{compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
       <div className="flex flex-wrap gap-2 border-t p-3 text-xs text-[#333]">
         {['front','rear'].map(v=><button type="button" key={v} onClick={()=>onViewChange(v)} className={`rounded-lg px-3 py-2 ${view===v?'bg-[#E0B840]':'bg-[#F3F3F3]'}`}>{v==='front'?'Anteriore':'Posteriore'}</button>)}
         {(wrap||graphic)&&<button type="button" onClick={()=>setCompare(v=>!v)} className="rounded-lg border px-3 py-2">{compare?'Chiudi confronto':'Prima / Dopo'}</button>}
-        <button type="button" onClick={()=>{onResetAll();setCompare(false);}} className="ml-auto rounded-lg border px-3 py-2">Ripristina</button>
+        {compact&&<><button type="button" onClick={()=>setZoom(z=>z===1?1.35:z===1.35?1.7:1)} className="rounded-lg border px-3 py-2">Zoom {Math.round(zoom*100)}%</button><button type="button" onClick={()=>{const p={...graphic?.placements?.[view]};delete p[selected];changeGraphic({placements:{...graphic?.placements,[view]:p}});}} className="rounded-lg border px-3 py-2">Ripristina elemento</button></>}<button type="button" onClick={()=>{onResetAll();setCompare(false);}} className="ml-auto rounded-lg border px-3 py-2">Ripristina</button>
       </div>
     </section>
     <aside className="space-y-4 rounded-xl border border-[#2A2A3E] bg-[#13131F] p-4 text-white">
@@ -84,16 +94,14 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
         {!compact&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(selections.graphics)} onChange={e=>e.target.checked?onSelect('graphics',{id:'graphics',label:'Grafica personalizzata',notes:''}):onReset('graphics')}/>Grafica aziendale personalizzata</label>}
         {compact&&<div className="space-y-3">
       {panel==='motifs'&&<><label className="block text-xs">Layout<select className="mt-1 w-full bg-[#1A1A2E] rounded p-2" value={graphic?.layout||'minimal'} onChange={e=>changeGraphic({layout:e.target.value})}>{layouts.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-      <div className="flex flex-wrap gap-3">{[['primary','Principale','#173c65'],['secondary','Secondario','#ed8b35'],['ink','Testi e icone','#253746']].map(([key,label,fallback])=><label key={key} className="text-xs">{label}<input className="block" type="color" value={safeColor(graphic?.[key],fallback)} onChange={e=>changeGraphic({[key]:e.target.value})}/></label>)}</div>
+      <div className="flex flex-wrap gap-3">{[['primary','Principale','#173c65'],['secondary','Secondario','#ed8b35'],['ink','Testi e icone','#253746']].map(([key,label,fallback])=><label key={key} className="text-xs">{label}<button type="button" aria-label={label} onClick={()=>setPalette(p=>p===key?null:key)} className="block h-9 w-12 rounded border" style={{background:safeColor(graphic?.[key],fallback)}}/></label>)}</div>{palette&&<div className="grid grid-cols-6 gap-2">{['#FFFFFF','#151515','#8290A3','#173C65','#4263EB','#2763AE','#00AACC','#C5EF69','#168A48','#F2D238','#F28C38','#C32D35','#8B1648','#6339A5','#713D22','#B8E9FA','#E0B840','#555555'].map(c=><button key={c} type="button" aria-label={c} className="h-9 rounded border" style={{background:c}} onClick={()=>{changeGraphic({[palette]:c});setPalette(null);}}/>)}</div>}
       </>}{panel==='logo'&&<><label className="block text-xs">Logo<input className="block w-full text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>uploadLogo(e.target.files?.[0])}/></label>
       {uploadError&&<p role="alert" className="text-xs text-red-300">{uploadError}</p>}
       {graphic?.logo&&<button type="button" className="text-xs underline" onClick={()=>changeGraphic({logo:''})}>Rimuovi logo</button>}
       </>}{(panel==='logo'||panel==='contacts')&&fields.filter(([key],i)=>panel==='logo'?i<2:i>=2).map(([key,label])=><label key={key} className="block text-xs">{label}<input className="mt-1 w-full rounded border border-[#444] bg-[#1A1A2E] p-2 text-sm" maxLength={100} value={graphic?.[key]||''} onChange={e=>changeGraphic({[key]:e.target.value})}/></label>)}
       {panel==='contacts'&&<><p className="text-xs text-[#AAA]">Compila i campi: i contatti appaiono automaticamente sulla portiera.</p><label className="flex gap-2 text-xs"><input type="checkbox" checked={graphic?.icons!==false} onChange={e=>changeGraphic({icons:e.target.checked})}/>Icone lineari</label>
       <label className="flex gap-2 text-xs"><input type="checkbox" checked={!!graphic?.rearContacts} onChange={e=>changeGraphic({rearContacts:e.target.checked})}/>Contatti anche sul portellone</label>
-      </>}{panel==='logo'&&<><p className="text-xs">Posizione logo e scritte · vista corrente</p>
-      {[['x','Orizzontale',-70,70,0],['y','Verticale',-50,50,0],['scale','Dimensione',.6,1.3,1]].map(([key,label,min,max,def])=><label key={key} className="block text-xs">{label}<input className="block w-full" type="range" min={min} max={max} step={key==='scale'?.05:1} value={graphic?.positions?.[view]?.[key]??def} onChange={e=>changeGraphic({positions:{...graphic?.positions,[view]:{...graphic?.positions?.[view],[key]:Number(e.target.value)}}})}/></label>)}
-      <button type="button" className="text-xs underline" onClick={()=>changeGraphic({positions:{...graphic?.positions,[view]:{}}})}>Ripristina posizione automatica</button></>}
+      </>}<p className="text-xs text-[#AAA]">Tocca un elemento sull’anteprima e trascinalo. Usa i punti oro per ridimensionare e ruotare.</p>
       </div>}
       {!compact&&selections.graphics&&<><textarea aria-label="Descrizione grafica" maxLength={500} rows={3} value={selections.graphics.notes||''} onChange={e=>onSelect('graphics',{...selections.graphics,notes:e.target.value})} placeholder="Logo, fiancate, cassone, scritte…" className="w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-sm"/><p className="text-xs text-[#AAA]">{compact?'Anteprima indicativa: verificare la grafica con l’installatore.':'Richiesta grafica registrata; l’anteprima del logo non è ancora disponibile.'}</p></>}
       </section>}
