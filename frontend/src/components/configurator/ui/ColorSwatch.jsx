@@ -45,6 +45,7 @@ export const ColorSwatch = ({
         `}
         style={{ 
           background: getBackground(),
+          border: color.id === 'nero' && !isSelected ? '1px solid #E0B840' : undefined,
           boxShadow: isSelected ? '0 0 20px rgba(224, 184, 64, 0.3)' : 'none'
         }}
       >
