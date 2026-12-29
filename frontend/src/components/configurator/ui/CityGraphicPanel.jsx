@@ -1,3 +1,4 @@
+import {graphicPlacement,withGraphicPlacement} from '../data/graphicPlacement';
 import {withoutMotifPlacement} from '../data/graphicMotifs';
 import {useRef,useState} from 'react';
 import {DEFAULT_CITY_GRAPHIC} from '../data/cityCarRenderAssets';
@@ -23,12 +24,21 @@ async function logoPreview(file) {
     throw Error('Immagine troppo complessa. Prova con un file più piccolo.');
   }finally{URL.revokeObjectURL(url);}
 }
-export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city_car'}) {
+export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city_car',selectedItem,onSelectItem}) {
   const GRAPHIC_PRESETS=graphicPresetsForVehicle(vehicle);
   const inputRef=useRef(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draftHex,setDraftHex]=useState(DEFAULT_CITY_GRAPHIC.hex);
   const g={...DEFAULT_CITY_GRAPHIC,hex:draftHex,...selection};
   const update=patch=>{if(patch.hex)setDraftHex(patch.hex);const next=buildVehicleGraphic(vehicle,{...g,...patch});next?onChange(next):onRemove();};
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
+  const items=[preset?.views[view]?{id:'motif',label:'Motivo'}:null,g.text?.trim()?{id:'text',label:'Scritta'}:null,g.logo?.data?{id:'image',label:'Immagine'}:null].filter(Boolean);
+  const active=items.find(item=>item.id===selectedItem)||items[0];
+  const angle=active?graphicPlacement(g,view,active.id,vehicle).rotation:0;
+  const rotate=rotation=>{
+    if(!active)return;
+    const next=withGraphicPlacement(g,view,active.id,{...graphicPlacement(g,view,active.id,vehicle),rotation},vehicle);
+    update({layout:next.layout});
+  };
+  const nudge='flex h-11 min-w-11 items-center justify-center rounded-lg border border-[#444] bg-[#1A1A2E] text-sm font-medium text-white hover:border-[#E0B840] focus-visible:outline focus-visible:outline-[#E0B840]';
   const upload=async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     setError('');setBusy(true);
@@ -55,7 +65,19 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
       <p className="mt-2 text-[10px]">PNG, JPEG o WebP. È inviata una miniatura per il preventivo, non il file di stampa.</p>
       {error&&<p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
     </div>
-    {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sul motivo, sulla scritta o sull’immagine nell’anteprima. Trascina per spostare; usa gli angoli dorati per ridimensionare e la maniglia superiore per ruotare. Puoi regolare ogni vista separatamente.</p>}
+    {active&&<div className="space-y-2 rounded-lg border border-[#333344] p-2.5">
+      <div className="flex items-center justify-between gap-2 text-xs text-[#AAA]">
+        <span>Inclinazione</span>
+        {items.length>1?<select aria-label="Elemento da ruotare" value={active.id} onChange={e=>onSelectItem?.(e.target.value)} className="min-w-0 rounded border border-[#444] bg-[#1A1A2E] px-2 py-1.5 text-white">{items.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select>:<span>{active.label}</span>}
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" className={nudge} aria-label="Ruota a sinistra di un grado" onClick={()=>rotate(angle-1)}>−1°</button>
+        <output aria-label="Angolo della grafica" className="flex-1 text-center text-sm font-semibold tabular-nums text-[#E0B840]">{angle}°</output>
+        <button type="button" className={nudge} aria-label="Ruota a destra di un grado" onClick={()=>rotate(angle+1)}>+1°</button>
+        <button type="button" className={nudge+' px-2'} aria-label="Azzera inclinazione" onClick={()=>rotate(0)}>0°</button>
+      </div>
+    </div>}
+    {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sul motivo, sulla scritta o sull’immagine nell’anteprima. Trascina per spostare; usa gli angoli dorati per ridimensionare e trascina la maniglia dorata di rotazione a sinistra o a destra per inclinare, oppure usa i pulsanti ±1°. Puoi regolare ogni vista separatamente.</p>}
     {selection&&<button type="button" onClick={onRemove} className="text-xs text-[#E0B840]">Rimuovi tutte le grafiche</button>}
   </fieldset>;
 }

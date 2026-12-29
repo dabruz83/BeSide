@@ -45,6 +45,7 @@ export const Personalize = ({
   const {camera,reset:resetZoom}=navigation;
   const zoom=camera.zoom;
   const [compare, setCompare] = useState(false);
+  const [selectedGraphicItem,setSelectedGraphicItem]=useState(null);
   const [uploadedPhoto, setUploadedPhoto] = useState(null);
   const [modifiedPhoto, setModifiedPhoto] = useState(null); // predisposto per il futuro flusso AI
   const photoInputRef = useRef(null);
@@ -214,6 +215,7 @@ export const Personalize = ({
   const afterPreview = (
     <VehiclePreview vehicleType={vehicle} view={view} assets={assets} overlays={overlays}
       editGraphics={cityCar&&currentZone==='graphics'&&!compare&&!uploadedPhoto}
+      selectedGraphicItem={selectedGraphicItem} onSelectGraphicItem={setSelectedGraphicItem}
       onGraphicChange={g=>{const next=buildVehicleGraphic(vehicle,g);if(next)onColorChange('graphics',next);}} />
   );
 
@@ -237,7 +239,7 @@ export const Personalize = ({
             </div>
           ) : (
             compare && overlays.length > 0 ? <BeforeAfterSlider before={beforePreview} after={afterPreview} /> : <div ref={navigation.viewport} className="absolute inset-0 overflow-hidden" data-testid="zoomable-preview"
-              style={{touchAction:'none',cursor:zoom>1?'grab':'default',userSelect:'none'}} {...navigation.handlers}>
+              style={{touchAction:'none',cursor:zoom>1?'grab':'default',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'}} onContextMenu={currentZone==='graphics'?e=>e.preventDefault():undefined} {...navigation.handlers}>
               <div className="absolute inset-0" style={{transform:`translate(${camera.x}px,${camera.y}px) scale(${zoom*1.12})`}}>{afterPreview}</div>
             </div>
           )}
@@ -380,7 +382,7 @@ export const Personalize = ({
         </div>
       </div>}
         <div ref={zoneControlsRef}>
-        {currentZone==='graphics' ? <CityGraphicPanel vehicle={vehicle} selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
+        {currentZone==='graphics' ? <CityGraphicPanel vehicle={vehicle} selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} selectedItem={selectedGraphicItem} onSelectItem={setSelectedGraphicItem} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
           <div className="grid grid-cols-4 gap-1">

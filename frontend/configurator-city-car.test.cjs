@@ -457,3 +457,37 @@ test('Shared motif geometry, per-view placement, switching and reset preserve te
  }
  assert.equal(getMotif('cofano-design').id,'striscia-doppia');
 });
+
+test('Precision rotation scrubs in screen pixels, with dead zone, reversal and no zoom dependency',async()=>{
+  const {rotationFromScrub,graphicRotationHandle,graphicPlacement,withGraphicPlacement}=await load('data/graphicPlacement.js');
+  assert.equal(rotationFromScrub(12,100,100),12);
+  for(const x of [97,98,99,100,101,102,103])assert.equal(rotationFromScrub(12,100,x),12);
+  assert.equal(rotationFromScrub(12,100,106),13);
+  assert.equal(rotationFromScrub(12,100,94),11);
+  assert.equal(rotationFromScrub(12,100,133),22);
+  assert.equal(rotationFromScrub(12,100,67),2);
+  assert.equal(rotationFromScrub(179,100,106),-180);
+  assert.equal(rotationFromScrub(-180,100,94),179);
+  for(const vehicle of ['city_car','suv','station_wagon'])for(const view of ['front','rear'])for(const item of ['motif','text','image']){
+    const g={preset:'side-1',text:'Test',logo:{data:'test'}};
+    const p=graphicPlacement(g,view,item,vehicle);
+    for(const scale of [.04,.08,.2,.4]){
+      const gap=30/scale,hitRadius=184*.12/scale;
+      const h=graphicRotationHandle(view,p,{y:-150},vehicle,item,gap);
+      assert.ok(Math.hypot(h.top.x-h.handle.x,h.top.y-h.handle.y)*scale>=30-1e-8);
+      assert.ok(Math.abs(2*hitRadius*scale-44.16)<1e-8);
+    }
+    const next=withGraphicPlacement(g,view,item,{...p,rotation:rotationFromScrub(p.rotation,100,106)},vehicle);
+    assert.deepEqual(graphicPlacement(next,view,item,vehicle),{...p,rotation:p.rotation+1});
+    assert.equal(graphicPlacement(next,view==='front'?'rear':'front',item,vehicle).rotation,graphicPlacement(g,view==='front'?'rear':'front',item,vehicle).rotation);
+  }
+  const renderer=fs.readFileSync(path.join(root,'preview/CityCarGraphics.jsx'),'utf8');
+  assert.match(renderer,/rotationFromScrub\(d.start.rotation,d.startClientX,e.clientX\)/);
+  assert.match(renderer,/WebkitTouchCallout:'none'/);
+  assert.match(renderer,/WebkitUserSelect:'none'/);
+  assert.match(renderer,/onContextMenu:blockNative/);
+  assert.match(renderer,/setPointerCapture/);
+  assert.match(renderer,/onPointerCancel:e=>end\(e,false\)/);
+  const panel=fs.readFileSync(path.join(root,'ui/CityGraphicPanel.jsx'),'utf8');
+  for(const expected of ['rotate(angle-1)','rotate(angle+1)','rotate(0)','Angolo della grafica'])assert.ok(panel.includes(expected));
+});

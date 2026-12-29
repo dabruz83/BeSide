@@ -97,16 +97,23 @@ export function graphicAngle(view,placement,point,vehicle='city_car',item){
 export function rotationFromDrag(view,start,from,to,vehicle='city_car',item){
   return normalizeRotation(finite(start.rotation,0)+graphicAngle(view,start,to,vehicle,item)-graphicAngle(view,start,from,vehicle,item));
 }
+// A rotation gesture acts like a precision dial: CSS pixels, not projected
+// image coordinates. Independent of zoom, panel perspective and finger radius.
+export function rotationFromScrub(startRotation,startClientX,clientX){
+  const dx=finite(clientX,startClientX)-finite(startClientX,0);
+  const delta=Math.sign(dx)*Math.max(0,Math.abs(dx)-3)/3;
+  return normalizeRotation(Math.round(finite(startRotation,0)+delta));
+}
 export function graphicCanvasPoint(view,p,{x,y},vehicle='city_car',item){
   const [a,b,c,d]=graphicPlane(view,p,vehicle,item).matrix;
   const r=finite(p.rotation,0)*Math.PI/180,rx=x*Math.cos(r)-y*Math.sin(r),ry=x*Math.sin(r)+y*Math.cos(r);
   return {x:p.x+p.scale*(a*rx+c*ry),y:p.y+p.scale*(b*rx+d*ry)};
 }
-export function graphicRotationHandle(view,p,bounds,vehicle='city_car',item){
+export function graphicRotationHandle(view,p,bounds,vehicle='city_car',item,minGap=0){
   const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y},vehicle,item);
   const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y},vehicle,item);
   const dx=right.x-top.x,dy=right.y-top.y,n=Math.hypot(dx,dy)||1;
-  const gap=['suv','station_wagon'].includes(vehicle)?168:300;
+  const gap=Math.max(minGap,['suv','station_wagon'].includes(vehicle)?168:300);
   return {top,handle:{x:top.x+gap*dy/n,y:top.y-gap*dx/n}};
 }
 export function screenToGraphicPoint(clientX,clientY,rect,box){

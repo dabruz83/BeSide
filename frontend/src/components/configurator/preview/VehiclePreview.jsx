@@ -23,6 +23,8 @@ export const VehiclePreview = ({
   overlays = [],
   editGraphics = false,
   onGraphicChange,
+  selectedGraphicItem,
+  onSelectGraphicItem,
 }) => {
   const idPrefix = useId().replace(/:/g, '');
   const viewAsset = assets?.[view];
@@ -65,7 +67,7 @@ export const VehiclePreview = ({
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
           <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
-            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange}/>;
+            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange} selectedItem={selectedGraphicItem} onSelectItem={onSelectGraphicItem}/>;
             if (maskedVehicle && layer.type==='suv-tint') {
               const maskId=`${idPrefix}-suv-tint-mask-${index}`, filterId=`${idPrefix}-suv-tint-filter-${index}`;
               const glass=layer.kind==='glass';
