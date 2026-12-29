@@ -8,9 +8,11 @@ const load=f=>import(urlFor(f));
 test('Pulmino five original colors, both views, all catalog products and existing asset files',async()=>{
  const suv=await load('data/minibusRenderAssets.js');
  assert.equal(suv.MINIBUS_BASE_COLORS.length,5);
+ const revised=[...suv.MINIBUS_BASE_COLORS.flatMap(c=>[c.front,c.rear]),...Object.values(suv.MINIBUS_REFERENCE),...Object.values(suv.MINIBUS_MASKS.full_wrap),...Object.values(suv.MINIBUS_MASKS.vetri)];
+ for(const file of revised)assert.match(file,/\.webp\?v=.+$/);
  assert.equal(suv.MINIBUS_GRAPHIC_PRESETS.length,16);
  const paths=[...suv.MINIBUS_BASE_COLORS.flatMap(c=>[c.front,c.rear]),...Object.values(suv.MINIBUS_REFERENCE),...Object.values(suv.MINIBUS_SHADOWS),...Object.values(suv.MINIBUS_MASKS).flatMap(Object.values),...suv.MINIBUS_GRAPHIC_PRESETS.flatMap(p=>Object.values(p.views))];
- for(const file of paths){const b=fs.readFileSync(path.join(__dirname,'public',file));assert.equal(b.toString('ascii',8,12),'WEBP',file);}
+ for(const file of paths){const b=fs.readFileSync(path.join(__dirname,'public',file.split('?')[0]));assert.equal(b.toString('ascii',8,12),'WEBP',file);}
  for(const zone of suv.MINIBUS_INTERACTIVE_ZONES){
  assert.equal(zone.variants.length,237);
  for(const variant of zone.variants) {assert.equal(variant.views.front,suv.MINIBUS_MASKS[zone.id].front);assert.equal(variant.views.rear,suv.MINIBUS_MASKS[zone.id].rear);}

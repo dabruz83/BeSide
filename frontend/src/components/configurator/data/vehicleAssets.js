@@ -92,10 +92,10 @@ export const VEHICLE_ASSETS = [
     name: 'Pulmino',
     order: 5,
     sourceFolder: 'Auto pulmino',
-    home: '/assets/vehicles/minibus/v1/base/bianco-front.webp',
+    home: '/assets/vehicles/minibus/v1/base/bianco-front.webp?v=mb2',
     homeCandidates: ['Buzz-home2.png', 'Buzz-HOME.png', 'Buzz-Cargo-2.png'],
     views: { front: 'Colori base/*.png', rear: null },
-    runtimeViews: { front: '/assets/vehicles/minibus/v1/base/bianco-front.webp', rear: '/assets/vehicles/minibus/v1/base/bianco-rear.webp' },
+    runtimeViews: { front: '/assets/vehicles/minibus/v1/base/bianco-front.webp?v=mb2', rear: '/assets/vehicles/minibus/v1/base/bianco-rear.webp?v=mb2' },
     zones: ['cofano', 'tetto', 'specchietto', 'faro posteriore', 'vetri scuri'],
     layers: {
       fiancate: 'fiancate/*.png',

@@ -5,16 +5,17 @@ import {buildCityGraphic,GRAPHIC_PRESETS} from './cityCarRenderAssets';
 
 const root='/assets/vehicles/minibus/v1';
 const views=['front','rear'];
-const pair=(dir)=>Object.fromEntries(views.map(view=>[view,root+'/'+dir+'/'+view+'.webp']));
+const revision='?v=mb2';
+const pair=(dir,version='')=>Object.fromEntries(views.map(view=>[view,root+'/'+dir+'/'+view+'.webp'+version]));
 export const MINIBUS_CANVAS={width:4800,height:3000};
 export const MINIBUS_VIEW_BOX={front:[0,0,4800,3000],rear:[0,0,4800,3000]};
-export const MINIBUS_BASE_COLORS=['bianco','nero','rosso','grigio','blu'].map(id=>({id,label:id[0].toUpperCase()+id.slice(1),front:root+'/base/'+id+'-front.webp',rear:root+'/base/'+id+'-rear.webp'}));
-export const MINIBUS_REFERENCE=pair('reference');
+export const MINIBUS_BASE_COLORS=['bianco','nero','rosso','grigio','blu'].map(id=>({id,label:id[0].toUpperCase()+id.slice(1),front:root+'/base/'+id+'-front.webp'+revision,rear:root+'/base/'+id+'-rear.webp'+revision}));
+export const MINIBUS_REFERENCE=pair('reference',revision);
 export const MINIBUS_SHADOWS=pair('shadows');
 export const MINIBUS_MASKS={
- full_wrap:pair('masks/full-wrap'),specchietti:pair('masks/specchietti'),
+ full_wrap:pair('masks/full-wrap',revision),specchietti:pair('masks/specchietti'),
  cofano:{front:root+'/masks/cofano/front.webp'},tetto:pair('masks/tetto'),
- vetri:pair('masks/vetri'),fari:pair('masks/fari'),
+ vetri:pair('masks/vetri',revision),fari:pair('masks/fari'),
 };
 export const MINIBUS_INTERACTIVE_ZONES=[['full_wrap','Full wrap'],['specchietti','Specchietti'],['cofano','Cofano'],['tetto','Tetto']].map(([id,label])=>({id,label,variants:catalogVariantsForMask(MINIBUS_MASKS[id])}));
 export const MINIBUS_GRAPHIC_PRESETS=GRAPHIC_PRESETS;
