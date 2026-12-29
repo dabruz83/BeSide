@@ -357,12 +357,18 @@ export const Personalize = ({
         <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Zone da personalizzare">
           {zoneButtons.map(item=>{
             const active=currentZone===item.id;
-            return <button key={item.id} type="button" onClick={()=>changeZone(item)}
+            return <div key={item.id} className="relative min-w-0"><button type="button" onClick={()=>changeZone(item)}
               aria-pressed={active} aria-label={item.label+(item.configured?', personalizzata':', non personalizzata')}
-              className={`relative flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-3 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B840] ${active?'border-[#E0B840] bg-[#E0B840]/10 text-white':'border-[#2A2A3E] bg-[#191929] text-[#D2D2DE] hover:border-[#666]'}`}>
+              className={`relative flex h-full w-full min-h-[76px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-3 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B840] ${active?'border-[#E0B840] bg-[#E0B840]/10 text-white':'border-[#2A2A3E] bg-[#191929] text-[#D2D2DE] hover:border-[#666]'}`}>
               <span aria-hidden="true" className={`block h-3 w-3 shrink-0 rounded-full border ${item.configured?'border-[#E0B840] bg-[#E0B840] shadow-[0_0_8px_rgba(224,184,64,0.35)]':'border-[#77778A] bg-transparent'}`}/>
               <span className="text-xs font-medium leading-tight">{item.label}</span>
-            </button>;
+            </button>
+            {item.configured && <button type="button" aria-label={'Rimuovi personalizzazione: '+item.label} title={'Rimuovi '+item.label}
+              onClick={()=>{if(item.id==='vetri') onSelectVetri(null); else if(item.id==='fari') onSelectFari(null); else onResetZone(item.id);}}
+              className="absolute right-0 top-0 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-[#E0B840] hover:bg-[#E0B840]/15 focus-visible:outline focus-visible:outline-[#E0B840]">
+              <X className="h-4 w-4" aria-hidden="true"/>
+            </button>}
+            </div>;
           })}
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
