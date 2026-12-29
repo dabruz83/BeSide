@@ -69,7 +69,9 @@ class TestPriceEngine(unittest.TestCase):
         lines=[line(),line(service="full_wrap_accent_cofano")]
         self.assertEqual(estimate(rows,lines,"city")["min_cents"],155000)
         self.assertEqual(estimate(rows[:2],lines,"city")["mode"],"quote")
-        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("suv",lines)]:
+        suv_rows=[{**entry,"vehicle":"suv"} for entry in rows]
+        self.assertEqual(estimate(suv_rows,lines,"suv")["min_cents"],155000)
+        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("wagon",lines)]:
             with self.assertRaises(HTTPException): estimate(rows,items,vehicle)
 
 

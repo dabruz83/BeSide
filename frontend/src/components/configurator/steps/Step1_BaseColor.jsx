@@ -4,7 +4,7 @@ import { BASE_COLORS } from '../data/colors';
 import { ColorSwatch } from '../ui/ColorSwatch';
 
 export const Step1_BaseColor = ({ vehicle, selectedColor, onSelect }) => {
-  const colors = isCommercial(vehicle) ? COMMERCIAL_COLORS : vehicle === 'city_car' ? BASE_COLORS.filter(c => c.id !== 'grigio_scuro').map(c => c.id === 'grigio_chiaro' ? { ...c, id: 'grigio', label: 'Grigio' } : c) : BASE_COLORS;
+  const colors = isCommercial(vehicle) ? COMMERCIAL_COLORS : ['city_car','suv'].includes(vehicle) ? BASE_COLORS.filter(c => c.id !== 'grigio_scuro').map(c => c.id === 'grigio_chiaro' ? { ...c, id: 'grigio', label: 'Grigio' } : c) : BASE_COLORS;
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}

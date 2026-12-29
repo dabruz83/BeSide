@@ -5,14 +5,14 @@ import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,sc
 // All graphics remain clipped to the approved painted-body mask.
 // The selection box is separate so it can recover a decal dragged over glass.
 export function CityCarGraphics({layer,id,view,width,height,editable=false,onGraphicChange}) {
-  const {graphic:g,motif,mask,source}=layer;
+  const {graphic:g,motif,mask,source,vehicle='city_car'}=layer;
   const frame={x:0,y:0,width,height,preserveAspectRatio:'none'};
   const color=/^#[0-9a-f]{6}$/i.test(g.hex)?g.hex:'#151515';
   const [selected,setSelected]=useState(null),[draft,setDraft]=useState(null);
   const drag=useRef(null);
   const items=[g.text?.trim()?'text':null,g.logo?.data?'image':null].filter(Boolean);
   const active=items.includes(selected)?selected:items[0];
-  const placement=item=>draft?.view===view&&draft.item===item?draft.position:graphicPlacement(g,view,item);
+  const placement=item=>draft?.view===view&&draft.item===item?draft.position:graphicPlacement(g,view,item,vehicle);
   const bounds=item=>item==='image'?{x:-600,y:-225,width:1200,height:450}:
     {x:-Math.min(1500,Math.max(300,g.text.length*120))/2,y:-150,width:Math.min(1500,Math.max(300,g.text.length*120)),height:300};
   const getPoint=e=>{
@@ -31,22 +31,22 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     const d=drag.current;if(!d||d.id!==e.pointerId)return;
     e.preventDefault();e.stopPropagation();
     const p=getPoint(e);
-    const position=d.mode==='rotate'?clampPlacement({...d.start,rotation:rotationFromDrag(view,d.start,d.p,p)},view):d.mode==='resize'?clampPlacement({...d.start,scale:d.start.scale*Math.hypot(p.x-d.start.x,p.y-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.start.x,d.p.y-d.start.y))},view):
-      clampPlacement({...d.start,x:d.start.x+p.x-d.p.x,y:d.start.y+p.y-d.p.y},view);
+    const position=d.mode==='rotate'?clampPlacement({...d.start,rotation:rotationFromDrag(view,d.start,d.p,p,vehicle)},view,vehicle):d.mode==='resize'?clampPlacement({...d.start,scale:d.start.scale*Math.hypot(p.x-d.start.x,p.y-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.start.x,d.p.y-d.start.y))},view,vehicle):
+      clampPlacement({...d.start,x:d.start.x+p.x-d.p.x,y:d.start.y+p.y-d.p.y},view,vehicle);
     d.position=position;setDraft({item:d.item,view,position});
   };
   const end=(e,commit)=>{
     const d=drag.current;if(!d||d.id!==e.pointerId)return;
     e.stopPropagation();
     drag.current=null;setDraft(null);
-    if(commit&&d.view===view)onGraphicChange?.(withGraphicPlacement(g,view,d.item,d.position));
+    if(commit&&d.view===view)onGraphicChange?.(withGraphicPlacement(g,view,d.item,d.position,vehicle));
   };
   const keyboard=(e,item)=>{
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
     if(!delta)return;
     e.preventDefault();e.stopPropagation();setSelected(item);
     const p=placement(item),step=e.shiftKey?150:35;
-    onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,x:p.x+delta[0]*step,y:p.y+delta[1]*step}));
+    onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,x:p.x+delta[0]*step,y:p.y+delta[1]*step},vehicle));
   };
   const pointerHandlers=(item,mode)=>({onPointerDown:e=>begin(e,item,mode),onPointerMove:move,onPointerUp:e=>end(e,true),
     onPointerCancel:e=>end(e,false),onLostPointerCapture:e=>end(e,false),onDoubleClick:e=>e.stopPropagation()});
@@ -58,16 +58,16 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     </defs>
     <g mask={`url(#${id}-body)`} pointerEvents="none">
       {motif&&<image href={source} {...frame} mask={`url(#${id}-motif)`} filter={`url(#${id}-color)`}/>}
-      {items.map(item=><g key={item} transform={graphicTransform(view,placement(item))}>
+      {items.map(item=><g key={item} transform={graphicTransform(view,placement(item),vehicle)}>
         {item==='image'?<image href={g.logo.data} x="-600" y="-225" width="1200" height="450" preserveAspectRatio="xMidYMid meet" opacity=".97"/>:
           <text x="0" y="65" textAnchor="middle" fill={color} fontFamily="Arial, Helvetica, sans-serif" fontWeight="bold" fontSize="200" {...(g.text.length>12?{textLength:1500,lengthAdjust:'spacingAndGlyphs'}:{})}>{g.text}</text>}
       </g>)}
     </g>
     {editable&&[...items.filter(item=>item!==active),...items.filter(item=>item===active)].map(item=>{
       const b=bounds(item),chosen=item===active,p=placement(item);
-      const rotation=graphicRotationHandle(view,p,b);
+      const rotation=graphicRotationHandle(view,p,b,vehicle);
       return <g key={'handle-'+item}>
-        <g transform={graphicTransform(view,p)}>
+        <g transform={graphicTransform(view,p,vehicle)}>
         <rect {...b} rx="24" fill="transparent" stroke={chosen?'#E0B840':'transparent'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
           tabIndex={0} role="button" aria-label={item==='text'?'Sposta scritta':'Sposta immagine'} onFocus={()=>setSelected(item)} onKeyDown={e=>keyboard(e,item)}
           style={{cursor:'move',touchAction:'none',pointerEvents:'all'}} {...pointerHandlers(item,'move')}/>
@@ -78,12 +78,12 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
         </g>
         {chosen&&<g>
           <line x1={rotation.top.x} y1={rotation.top.y} x2={rotation.handle.x} y2={rotation.handle.y} stroke="#E0B840" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-          <g transform={`translate(${rotation.handle.x} ${rotation.handle.y})`}>
+          <g transform={`translate(${rotation.handle.x} ${rotation.handle.y}) scale(${vehicle==='suv'?.56:1})`}>
             <circle r="100" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
             <path d="M 43 -30 A 52 52 0 1 0 43 30 M 43 -30 L 5 -33 M 43 -30 L 43 -67" fill="none" stroke="#151515" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
             <circle r="105" fill="transparent" stroke="transparent" strokeWidth="28" vectorEffect="non-scaling-stroke"
               tabIndex={0} role="button" aria-label={item==='text'?'Ruota scritta':'Ruota immagine'} style={{cursor:'grab',touchAction:'none',pointerEvents:'all'}}
-              onKeyDown={e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,rotation:p.rotation+(e.key==='ArrowRight'?5:-5)}));}}
+              onKeyDown={e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();onGraphicChange?.(withGraphicPlacement(g,view,item,{...p,rotation:p.rotation+(e.key==='ArrowRight'?5:-5)},vehicle));}}
               {...pointerHandlers(item,'rotate')}/>
           </g>
         </g>}

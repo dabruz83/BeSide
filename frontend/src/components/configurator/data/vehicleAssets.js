@@ -33,7 +33,7 @@ export const VEHICLE_ASSETS = [
     home: '/assets/vehicles/suv/Suv-HOME.png',
     homeCandidates: ['Suv-HOME.png'],
     views: { front: null, rear: null },
-    runtimeViews: { front: null, rear: null },
+    runtimeViews: { front: '/assets/vehicles/suv/v1/base/bianco-front.webp', rear: '/assets/vehicles/suv/v1/base/bianco-rear.webp' },
     zones: ['cofano', 'tetto', 'specchietto', 'faro posteriore', 'vetri scuri'],
     layers: {
       cofano: 'cofano/*.png',
@@ -47,7 +47,7 @@ export const VEHICLE_ASSETS = [
       vetriRear: 'vetri scuri post/*.png',
     },
     graphics: ['grafiche/front/*.png', 'grafiche/rear/*.png'],
-    notes: ['colori base è presente ma non contiene PNG base identificabili; le viste restano da associare.'],
+    notes: ['Cinque colori originali, maschere e viste calibrate sui PSD SUV.'],
   },
   {
     id: 'station_wagon',

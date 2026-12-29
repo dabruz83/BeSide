@@ -23,56 +23,73 @@ export function isFrontHoodPoint({x,y}){
   const t=(y-y0)/(y1-y0);
   return x>=l0+(l1-l0)*t && x<=r0+(r1-r0)*t;
 }
-export function clampPlacement(p,view='front'){
-  const limits=view==='rear'?[1250,7630,1580,3710]:[1390,7780,1510,3720];
-  return {x:Math.round(clamp(finite(p.x,5650),limits[0],limits[1])),
-    y:Math.round(clamp(finite(p.y,2790),limits[2],limits[3])),
+export function clampPlacement(p,view='front',vehicle='city_car'){
+  const limits=vehicle==='suv'?[850,4850,1410,3230]:view==='rear'?[1250,7630,1580,3710]:[1390,7780,1510,3720];
+  return {x:Math.round(clamp(finite(p.x,vehicle==='suv'?3650:5650),limits[0],limits[1])),
+    y:Math.round(clamp(finite(p.y,vehicle==='suv'?2450:2790),limits[2],limits[3])),
     scale:Math.round(clamp(finite(p.scale,1),.35,2.7)*100)/100,
     rotation:Math.round(normalizeRotation(p.rotation))};
 }
-export function graphicPlacement(g,view,item){
+export function graphicPlacement(g,view,item,vehicle='city_car'){
   const current=g.layout?.[view]?.[item];
-  const baseX=(view==='front'?5650:5700)+finite(g.positionX,0);
-  const baseY=2790+finite(g.positionY,0);
+  const baseX=(vehicle==='suv'?3650:view==='front'?5650:5700)+finite(g.positionX,0);
+  const baseY=(vehicle==='suv'?2450:2790)+finite(g.positionY,0);
   const both=Boolean(g.text?.trim()&&g.logo);
   // Preserve earlier drafts and separate the text from the image if both exist.
-  const defaults={x:baseX,y:baseY+(item==='image'?-240:both?120:0),scale:finite(g.scale,1),rotation:0};
-  return clampPlacement({...defaults,...current},view);
+  const defaults={x:baseX,y:baseY+(item==='image'?-240:both?120:0)*(vehicle==='suv'?.56:1),scale:finite(g.scale,1),rotation:0};
+  return clampPlacement({...defaults,...current},view,vehicle);
 }
-export function withGraphicPlacement(g,view,item,placement){
+export function withGraphicPlacement(g,view,item,placement,vehicle='city_car'){
   if(!GRAPHIC_VIEWS.includes(view)||!GRAPHIC_ITEMS.includes(item))return g;
-  return {...g,layout:{...g.layout,[view]:{...g.layout?.[view],[item]:clampPlacement(placement,view)}}};
+  return {...g,layout:{...g.layout,[view]:{...g.layout?.[view],[item]:clampPlacement(placement,view,vehicle)}}};
 }
-export function graphicPlane(view,{x,y}){
+const SUV_HOOD_ROWS=[[2038,1948,2733],[2050,1755,3118],[2075,1593,3113],[2100,1428,3128],[2125,1300,3133],[2150,1213,3138],[2175,1150,3143],[2200,1095,3093],[2225,1033,2825],[2250,988,2600],[2275,960,2388],[2300,948,2178],[2325,975,1963],[2338,1818,1843]];
+export function isSuvHoodPoint({x,y}){
+ const i=SUV_HOOD_ROWS.findIndex(row=>row[0]>=y);
+ if(i<=0)return false;
+ const [y0,l0,r0]=SUV_HOOD_ROWS[i-1],[y1,l1,r1]=SUV_HOOD_ROWS[i],t=(y-y0)/(y1-y0);
+ return x>=l0+(l1-l0)*t&&x<=r0+(r1-r0)*t;
+}
+function suvPlane(view,{x,y}){
+ let name='fiancata',matrix=view==='front'?[.94,-.07,.015,.98]:[.96,.07,.045,.98];
+ if(y<1550){name='tetto';matrix=view==='front'?[.86,-.015,-.42,.27]:[.88,-.015,.37,.27];}
+ else if(view==='front'&&isSuvHoodPoint({x,y})){name='cofano';matrix=[.88,.025,-.72,.35];}
+ else if(view==='front'&&x<1450){name='paraurti';matrix=[.88,.025,-.025,.94];}
+ else if(view==='rear'&&x<1650){name='portellone';matrix=[.86,.035,-.11,.94];}
+ return {name,matrix:matrix.map(n=>n*4800/8600)};
+}
+export function graphicPlane(view,{x,y},vehicle='city_car'){
+  if(vehicle==='suv')return suvPlane(view,{x,y});
   if(y<1990) return view==='front'?{name:'tetto',matrix:[.86,-.015,-.42,.27]}:{name:'tetto',matrix:[.88,-.015,.37,.27]};
   if(view==='front'&&isFrontHoodPoint({x,y}))return {name:'cofano',matrix:[.88,.025,-.72,.35]};
   if(view==='front'&&x<2700)return {name:'paraurti',matrix:[.88,.025,-.025,.94]};
   if(view==='rear'&&x<3050)return {name:'portellone',matrix:[.86,.035,-.11,.94]};
   return view==='front'?{name:'fiancata',matrix:[.94,-.103,.015,.98]}:{name:'fiancata',matrix:[.96,-.045,.045,.98]};
 }
-export function graphicTransform(view,placement){
-  const {matrix}=graphicPlane(view,placement);
+export function graphicTransform(view,placement,vehicle='city_car'){
+  const {matrix}=graphicPlane(view,placement,vehicle);
   return 'matrix('+[...matrix.map(n=>n*placement.scale),placement.x,placement.y].join(' ')+') rotate('+finite(placement.rotation,0)+')';
 }
 // Rotate in the local panel's own plane, not in the flattened screen plane.
-export function graphicAngle(view,placement,point){
-  const [a,b,c,d]=graphicPlane(view,placement).matrix;
+export function graphicAngle(view,placement,point,vehicle='city_car'){
+  const [a,b,c,d]=graphicPlane(view,placement,vehicle).matrix;
   const dx=point.x-placement.x,dy=point.y-placement.y,det=a*d-b*c;
   return Math.atan2((-b*dx+a*dy)/det,(d*dx-c*dy)/det)*180/Math.PI;
 }
-export function rotationFromDrag(view,start,from,to){
-  return normalizeRotation(finite(start.rotation,0)+graphicAngle(view,start,to)-graphicAngle(view,start,from));
+export function rotationFromDrag(view,start,from,to,vehicle='city_car'){
+  return normalizeRotation(finite(start.rotation,0)+graphicAngle(view,start,to,vehicle)-graphicAngle(view,start,from,vehicle));
 }
-export function graphicCanvasPoint(view,p,{x,y}){
-  const [a,b,c,d]=graphicPlane(view,p).matrix;
+export function graphicCanvasPoint(view,p,{x,y},vehicle='city_car'){
+  const [a,b,c,d]=graphicPlane(view,p,vehicle).matrix;
   const r=finite(p.rotation,0)*Math.PI/180,rx=x*Math.cos(r)-y*Math.sin(r),ry=x*Math.sin(r)+y*Math.cos(r);
   return {x:p.x+p.scale*(a*rx+c*ry),y:p.y+p.scale*(b*rx+d*ry)};
 }
-export function graphicRotationHandle(view,p,bounds){
-  const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y});
-  const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y});
+export function graphicRotationHandle(view,p,bounds,vehicle='city_car'){
+  const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y},vehicle);
+  const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y},vehicle);
   const dx=right.x-top.x,dy=right.y-top.y,n=Math.hypot(dx,dy)||1;
-  return {top,handle:{x:top.x+300*dy/n,y:top.y-300*dx/n}};
+  const gap=vehicle==='suv'?168:300;
+  return {top,handle:{x:top.x+gap*dy/n,y:top.y-gap*dx/n}};
 }
 export function screenToGraphicPoint(clientX,clientY,rect,box){
   const ratio=Math.min(rect.width/box.width,rect.height/box.height);

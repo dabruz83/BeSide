@@ -6,9 +6,9 @@ import { TINTING_VETRI, TINTING_FARI } from '../data/tinting';
 import { filmSwatchStyle } from '../data/filmMaterials';
 import { CATALOG_SERIES, CATALOG_FINISHES } from '../data/filmCatalog3M';
 import { FILM_LIST } from '../data/films';
-import { CITY_CAR_INTERACTIVE_ZONES, CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
+import { CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
-import { getCityCarWrapOverlays, getCityCarGlassOverlays, buildCityGraphic } from '../data/cityCarRenderAssets';
+import {supportsIndependentWrap,getVehicleInteractiveZones,getVehicleWrapOverlays,getVehicleGlassOverlays,buildVehicleGraphic} from '../data/vehicleRenderProfiles';
 import {usePreviewNavigation} from '../hooks/usePreviewNavigation';
 import { CityGraphicPanel } from '../ui/CityGraphicPanel';
 import { VehiclePreview } from '../preview/VehiclePreview';
@@ -60,8 +60,8 @@ export const Personalize = ({
   const [aiNotice, setAiNotice] = useState('');
   const [pendingAiRequest, setPendingAiRequest] = useState(null);
   const [photoAiBusy, setPhotoAiBusy] = useState(false);
-  const cityCar = vehicle === 'city_car';
-  const zones = cityCar ? CITY_CAR_INTERACTIVE_ZONES : [];
+  const cityCar = supportsIndependentWrap(vehicle);
+  const zones = getVehicleInteractiveZones(vehicle);
   const [currentZone, setCurrentZone] = useState(activeZone || zones[0]?.id);
   const activeZoneData = zones.find((zone) => zone.id === currentZone);
   const variants = activeZoneData?.variants || [];
@@ -76,7 +76,7 @@ export const Personalize = ({
   }), [variants, finishFilter, search, seriesFilter]);
 
   useEffect(() => { if (carouselRef.current) carouselRef.current.scrollLeft = 0; }, [currentZone, finishFilter, search, seriesFilter]);
-  const overlays = cityCar ? [...getCityCarWrapOverlays(zoneSelections, view), ...getCityCarGlassOverlays(tinting, view)] : [];
+  const overlays = cityCar ? [...getVehicleWrapOverlays(vehicle,zoneSelections,view), ...getVehicleGlassOverlays(vehicle,tinting,view)] : [];
   const tintZone = currentZone === 'vetri' || currentZone === 'fari';
   const tintOptions = currentZone === 'vetri' ? TINTING_VETRI : TINTING_FARI;
   const selectTint = currentZone === 'vetri' ? onSelectVetri : onSelectFari;
@@ -103,7 +103,7 @@ export const Personalize = ({
     setFinishFilter('all');
     const chosen=zoneSelections[item.id];
     if(chosen) setSeriesFilter(chosen.series || 'legacy');
-    else if(item.id==='full_wrap' && seriesFilter==='legacy') setSeriesFilter('2080');
+    else if((vehicle==='suv'||item.id==='full_wrap') && seriesFilter==='legacy') setSeriesFilter('2080');
     // Only the hood has no rear-facing asset. Other catalog colors never switch views.
     if(item.zone && !item.zone.variants.some(variant=>variant.views?.[view])) onViewChange(view==='front'?'rear':'front');
   };
@@ -214,7 +214,7 @@ export const Personalize = ({
   const afterPreview = (
     <VehiclePreview vehicleType={vehicle} view={view} assets={assets} overlays={overlays}
       editGraphics={cityCar&&currentZone==='graphics'&&!compare&&!uploadedPhoto}
-      onGraphicChange={g=>{const next=buildCityGraphic(g);if(next)onColorChange('graphics',next);}} />
+      onGraphicChange={g=>{const next=buildVehicleGraphic(vehicle,g);if(next)onColorChange('graphics',next);}} />
   );
 
   return (
@@ -380,7 +380,7 @@ export const Personalize = ({
         </div>
       </div>}
         <div ref={zoneControlsRef}>
-        {currentZone==='graphics' ? <CityGraphicPanel selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
+        {currentZone==='graphics' ? <CityGraphicPanel vehicle={vehicle} selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
           <div className="grid grid-cols-4 gap-1">
@@ -394,7 +394,7 @@ export const Personalize = ({
         <label className="mb-3 block text-xs text-[#AAA]">
           Serie
           <select value={seriesFilter} onChange={event=>{setSeriesFilter(event.target.value);setFinishFilter('all');}} className="mt-1 block w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-white">
-            {CATALOG_SERIES.filter(s=>currentZone!=='full_wrap'||s.id!=='legacy').map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
+            {CATALOG_SERIES.filter(s=>(vehicle!=='suv'&&currentZone!=='full_wrap')||s.id!=='legacy').map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
         {seriesFilter==='1080' && <p className="mb-2 text-xs text-[#AAA]">Serie storica: disponibilità da confermare con l’installatore.</p>}

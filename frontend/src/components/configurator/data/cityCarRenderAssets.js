@@ -42,19 +42,19 @@ const graphicNames = {
 };
 export const GRAPHIC_PRESETS = CITY_CAR_GRAPHICS.map(g=>({...g,label:graphicNames[g.id]}));
 export const DEFAULT_CITY_GRAPHIC={preset:'',hex:'#151515',text:'',logo:null,positionX:0,positionY:0,scale:1};
-export function buildCityGraphic(selection={}) {
+export function buildCityGraphic(selection={},presets=GRAPHIC_PRESETS,vehicle='city_car') {
   const g={...DEFAULT_CITY_GRAPHIC,...selection};
   if(!g.logo?.data||g.logo.data.length>160000||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(g.logo.data))g.logo=null;
   if(!/^#[0-9a-f]{6}$/i.test(g.hex))g.hex=DEFAULT_CITY_GRAPHIC.hex;
-  const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
+  const preset=presets.find(p=>p.id===g.preset);
   const text=String(g.text||'').slice(0,40);
   if(!preset&&!text.trim()&&!g.logo)return null;
   const label=[preset?.label,text.trim()?'Scritta: '+text.trim():'',g.logo?'Immagine personalizzata':''].filter(Boolean).join(' · ');
-  const layout=Object.fromEntries(GRAPHIC_VIEWS.map(view=>[view,Object.fromEntries(GRAPHIC_ITEMS.map(item=>[item,graphicPlacement(g,view,item)]))]));
+  const layout=Object.fromEntries(GRAPHIC_VIEWS.map(view=>[view,Object.fromEntries(GRAPHIC_ITEMS.map(item=>[item,graphicPlacement(g,view,item,vehicle)]))]));
   const positions=GRAPHIC_VIEWS.flatMap(view=>GRAPHIC_ITEMS.filter(item=>item==='text'?text.trim():g.logo).map(item=>{
     const {x,y,scale,rotation}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale+' · '+rotation+'°';
   }));
-  return {...g,preset:preset?.id||'',text,layout,label,code:'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
+  return {...g,preset:preset?.id||'',text,layout,label,code:vehicle==='suv'?'suv-graphics':'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
 }
 export function getCityGraphicOverlay(selection,view) {
   if(!selection)return null;

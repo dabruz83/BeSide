@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react';
-import {GRAPHIC_PRESETS,DEFAULT_CITY_GRAPHIC,buildCityGraphic} from '../data/cityCarRenderAssets';
+import {DEFAULT_CITY_GRAPHIC} from '../data/cityCarRenderAssets';
+import {graphicPresetsForVehicle,buildVehicleGraphic} from '../data/vehicleRenderProfiles';
 
 const field='w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-sm text-white';
 const accepted=['image/png','image/jpeg','image/webp'];
@@ -21,10 +22,11 @@ async function logoPreview(file) {
     throw Error('Immagine troppo complessa. Prova con un file più piccolo.');
   }finally{URL.revokeObjectURL(url);}
 }
-export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove}) {
+export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove,vehicle='city_car'}) {
+  const GRAPHIC_PRESETS=graphicPresetsForVehicle(vehicle);
   const inputRef=useRef(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draftHex,setDraftHex]=useState(DEFAULT_CITY_GRAPHIC.hex);
   const g={...DEFAULT_CITY_GRAPHIC,hex:draftHex,...selection};
-  const update=patch=>{if(patch.hex)setDraftHex(patch.hex);const next=buildCityGraphic({...g,...patch});next?onChange(next):onRemove();};
+  const update=patch=>{if(patch.hex)setDraftHex(patch.hex);const next=buildVehicleGraphic(vehicle,{...g,...patch});next?onChange(next):onRemove();};
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
   const upload=async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;

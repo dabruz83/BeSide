@@ -28,8 +28,7 @@ import { calculateManualPrice, formatEstimate, requestLines, VEHICLE_PRICE_IDS }
 import { Step4_Tinting } from './steps/Step4_Tinting';
 import { Step5_Booking } from './steps/Step5_Booking';
 import { Step6_Summary } from './steps/Step6_Summary';
-import { CITY_CAR_BASE_COLORS } from './data/cityCarInteractiveAssets';
-import { getCityCarWrapOverlays, getCityCarGlassOverlays } from './data/cityCarRenderAssets';
+import {supportsIndependentWrap,getVehicleBaseColors,getVehicleWrapOverlays,getVehicleGlassOverlays} from './data/vehicleRenderProfiles';
 
 export const WrapConfigurator = ({ publicToken = null }) => {
   const { state, canProceed, actions } = useConfigurator(publicToken || 'professional');
@@ -51,8 +50,8 @@ export const WrapConfigurator = ({ publicToken = null }) => {
   const isBaseColorStep = state.step === 1;
   const isPersonalizeStep = state.step === 2;
   const selectedVehicleAssets = state.vehicle ? VEHICLES[state.vehicle]?.assets : null;
-  const selectedBaseAsset = state.vehicle === 'city_car'
-    ? CITY_CAR_BASE_COLORS.find((color) => color.id === state.baseColor?.id)
+  const selectedBaseAsset = supportsIndependentWrap(state.vehicle)
+    ? getVehicleBaseColors(state.vehicle).find((color) => color.id === state.baseColor?.id)
     : null;
   const previewAssets = commercial ? commercialBaseAssets(state.vehicle,state.baseColor?.id) : selectedVehicleAssets
     ? { ...selectedVehicleAssets, ...(selectedBaseAsset?.front ? { front: selectedBaseAsset.front } : {}), ...(selectedBaseAsset?.rear ? { rear: selectedBaseAsset.rear } : {}) }
@@ -101,13 +100,13 @@ export const WrapConfigurator = ({ publicToken = null }) => {
     try {
       const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
         base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
-        graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:state.vehicle==='city_car'?state.zoneSelections.graphics?.logo?.data||'':'',consent:true};
+        graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:supportsIndependentWrap(state.vehicle)?state.zoneSelections.graphics?.logo?.data||'':'',consent:true};
       const {data:checked}=await axios.post(pricingUrl+'/estimate',{vehicle:payload.vehicle,lines});
       if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
         const {data}=await axios.get(pricingUrl);setPriceList(data);
         toast.info('Il listino è cambiato. Controlla il nuovo totale prima di proseguire.');return;
       }
-      if(publicToken || checked.mode!=='fixed' || (state.vehicle==='city_car'&&state.zoneSelections.graphics)){
+      if(publicToken || checked.mode!=='fixed' || (supportsIndependentWrap(state.vehicle)&&state.zoneSelections.graphics)){
         await axios.post(pricingUrl+'/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
         if(publicToken)setSubmitted(true);
         toast.success(publicToken?'Richiesta ricevuta dall’installatore. Nessun pagamento effettuato.':'Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
@@ -291,14 +290,14 @@ export const WrapConfigurator = ({ publicToken = null }) => {
                       filmColor={state.filmColor?.hex}
                       selectedZones={state.zones}
                       assets={commercial && state.step>1 ? commercialFinalAssets(state.vehicle,state.baseColor?.id,state.zoneSelections) : previewAssets}
-                      overlays={commercial && state.step>1 ? commercialOverlays(state.vehicle,previewView,state.zoneSelections) : state.vehicle === 'city_car' && state.step > 1 ? [...getCityCarWrapOverlays(state.zoneSelections, previewView), ...getCityCarGlassOverlays(state.tinting, previewView)] : []}
+                      overlays={commercial && state.step>1 ? commercialOverlays(state.vehicle,previewView,state.zoneSelections) : supportsIndependentWrap(state.vehicle) && state.step > 1 ? [...getVehicleWrapOverlays(state.vehicle,state.zoneSelections,previewView), ...getVehicleGlassOverlays(state.vehicle,state.tinting,previewView)] : []}
                       onZoneClick={state.step === 3 ? actions.toggleZone : undefined}
                       interactive={state.step === 3}
                     />
                   </div>
 
                   {/* Preview controls: continue the floor under the image. */}
-                  <div style={isBaseColorStep ? previewFloorStyle(state.vehicle === 'city_car') : undefined}
+                  <div style={isBaseColorStep ? previewFloorStyle(supportsIndependentWrap(state.vehicle)) : undefined}
                     className={isBaseColorStep ? 'px-1 text-[#282522]' : 'border-t border-[#1A1A2E] bg-[#13131F]'}>
                   <div className={`flex items-center justify-between px-3 py-3 ${isBaseColorStep ? PREVIEW_TOOL_DIVIDER : ''}`}>
                     <span className={`text-xs ${isBaseColorStep ? 'text-[#282522]' : 'text-[#AAA]'}`}>

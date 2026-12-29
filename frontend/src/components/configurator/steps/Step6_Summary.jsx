@@ -1,3 +1,4 @@
+import {supportsIndependentWrap} from '../data/renderableVehicles';
 import { motion } from 'framer-motion';
 import { 
   Car, Palette, Layers, MapPin, Sun, Calendar, 
@@ -166,7 +167,7 @@ export const Step6_Summary = ({
           whileTap={{ scale: 0.99 }}
         >
           <Send className="w-4 h-4" />
-          {submitted?'Richiesta ricevuta':saving?'Elaborazione…':publicMode?'Invia richiesta':estimate?.mode==='fixed'&&!(state.vehicle==='city_car'&&state.zoneSelections.graphics)?'Salva e invia preventivo':'Richiedi preventivo'}
+          {submitted?'Richiesta ricevuta':saving?'Elaborazione…':publicMode?'Invia richiesta':estimate?.mode==='fixed'&&!(supportsIndependentWrap(state.vehicle)&&state.zoneSelections.graphics)?'Salva e invia preventivo':'Richiedi preventivo'}
         </motion.button>
       </div>
     </motion.div>
