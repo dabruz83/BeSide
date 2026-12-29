@@ -59,3 +59,23 @@ test('Mirror placement persists independently by view and item, including auto r
  assert.match(p.graphicContentTransform('rear',rear,'minibus','motif',true),/scale\(1 -1\)$/);
  assert.match(p.graphicContentTransform('rear',start,'minibus','motif',true),/scale\(-1 1\)$/);
 });
+
+test('Pulmino accents use mirror luminance only on caps and a single front hood layer',async()=>{
+ const m=await load('data/minibusRenderAssets.js');
+ const {colorTransferForLayer}=await load('data/cityCarRenderAssets.js');
+ const film=m.MINIBUS_INTERACTIVE_ZONES[0].variants.find(v=>v.code==='2080-G53');
+ for(const view of ['front','rear']){
+  const [cap]=m.getMinibusWrapOverlays({specchietti:film},view);
+  assert.equal(cap.mirror,true);
+  assert.equal(cap.source,m.MINIBUS_REFERENCE[view]);
+  const red=layer=>Number(colorTransferForLayer(layer)[0].split(' ')[2]);
+  assert.ok(red(cap)>red({...cap,mirror:false})+0.15);
+  const layers=m.getMinibusWrapOverlays({full_wrap:film,cofano:film,tetto:film,specchietti:film},view);
+  assert.deepEqual(layers.filter(l=>l.mirror).map(l=>l.zone),['specchietti']);
+  assert.equal(layers.filter(l=>l.zone==='cofano').length,view==='front'?1:0);
+  for(const layer of layers){
+   if(layer.zone==='specchietti'||layer.zone==='cofano'||(view==='rear'&&layer.zone==='tetto'))
+    assert.match(layer.mask,/\.webp\?v=.+$/);
+  }
+ }
+});

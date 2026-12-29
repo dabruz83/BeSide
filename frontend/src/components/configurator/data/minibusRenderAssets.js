@@ -13,8 +13,8 @@ export const MINIBUS_BASE_COLORS=['bianco','nero','rosso','grigio','blu'].map(id
 export const MINIBUS_REFERENCE=pair('reference','?v=mb2');
 export const MINIBUS_SHADOWS=pair('shadows');
 export const MINIBUS_MASKS={
- full_wrap:pair('masks/full-wrap',revision),specchietti:pair('masks/specchietti'),
- cofano:{front:root+'/masks/cofano/front.webp'},tetto:pair('masks/tetto'),
+ full_wrap:pair('masks/full-wrap',revision),specchietti:pair('masks/specchietti','?v=mb4'),
+ cofano:{front:root+'/masks/cofano/front.webp?v=mb4'},tetto:{front:root+'/masks/tetto/front.webp',rear:root+'/masks/tetto/rear.webp?v=mb4'},
  vetri:pair('masks/vetri','?v=mb2'),fari:pair('masks/fari'),
 };
 export const MINIBUS_INTERACTIVE_ZONES=[['full_wrap','Full wrap'],['specchietti','Specchietti'],['cofano','Cofano'],['tetto','Tetto']].map(([id,label])=>({id,label,variants:catalogVariantsForMask(MINIBUS_MASKS[id])}));
@@ -28,7 +28,7 @@ export function makeMinibusColorLayer(zone,view,variant){
    const t=material.texture,ratio=4800/8600;
    material.texture={...t,size:t.size*ratio,...(t.height?{height:t.height*ratio}:{})};
  }
- return {mask,zone,hex:variant.hex,finish:variant.surfaceFinish||variant.finish,source:MINIBUS_REFERENCE[view],mirror:false,material};
+ return {mask,zone,hex:variant.hex,finish:variant.surfaceFinish||variant.finish,source:MINIBUS_REFERENCE[view],mirror:zone==='specchietti',material};
 }
 export function getMinibusWrapOverlays(selections={},view){
  const full=selections.full_wrap, layers=[makeMinibusColorLayer('full_wrap',view,full)];
