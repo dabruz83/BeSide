@@ -37,6 +37,10 @@ export const Personalize = ({
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(true);
   const carouselRef = useRef(null);
+  const previewRef = useRef(null);
+  const zoneControlsRef = useRef(null);
+  const zoneScrollFrame = useRef(null);
+  useEffect(() => () => { if (zoneScrollFrame.current !== null) cancelAnimationFrame(zoneScrollFrame.current); }, []);
   const navigation=usePreviewNavigation(view);
   const {camera,reset:resetZoom}=navigation;
   const zoom=camera.zoom;
@@ -84,6 +88,17 @@ export const Personalize = ({
   ] : [];
   const changeZone = item => {
     setCurrentZone(item.id);
+    if (window.matchMedia('(max-width: 1023px) and (orientation: portrait)').matches) {
+      if (zoneScrollFrame.current !== null) cancelAnimationFrame(zoneScrollFrame.current);
+      zoneScrollFrame.current = requestAnimationFrame(() => {
+        zoneScrollFrame.current = null;
+        const controls = zoneControlsRef.current;
+        const preview = previewRef.current;
+        if (!controls || !preview) return;
+        const top = window.scrollY + controls.getBoundingClientRect().top - preview.getBoundingClientRect().height - 12;
+        window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      });
+    }
     setSearch('');
     setFinishFilter('all');
     const chosen=zoneSelections[item.id];
@@ -208,7 +223,7 @@ export const Personalize = ({
       animate={{ opacity: 1, y: 0 }}
       className="wrap-layout grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
     >
-      <section className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#938c86] bg-[#aaa49f] shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
+      <section ref={previewRef} className="order-1 sticky top-0 z-20 self-start min-w-0 overflow-hidden rounded-2xl border border-[#938c86] bg-[#aaa49f] shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
         <div className={`wrap-preview-image relative w-full min-w-0 overflow-hidden ${expanded ? "aspect-[4/3] lg:aspect-[16/10]" : "aspect-[4/3] lg:aspect-[16/10]"}`}>
           {uploadedPhoto ? (
             <div className="relative h-full w-full bg-white">
@@ -358,6 +373,7 @@ export const Personalize = ({
           </button>}
         </div>
       </div>}
+        <div ref={zoneControlsRef}>
         {currentZone==='graphics' ? <CityGraphicPanel selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
@@ -408,6 +424,7 @@ export const Personalize = ({
         </div>
 
         </>}
+        </div>
         </div>
       </aside>
 
