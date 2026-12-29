@@ -47,3 +47,14 @@ test("rejects malformed encoded paths without terminating the server", async (co
   const healthResponse = await fetch(`${baseUrl}/health`);
   assert.equal(healthResponse.status, 200);
 });
+
+
+test("serves WebP vehicle assets with browser image MIME type", async (context) => {
+  const { server, baseUrl } = await startServer();
+  context.after(() => server.close());
+  const response = await fetch(`${baseUrl}/assets/vehicles/suv/v1/base/bianco-front.webp`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "image/webp");
+  const data = Buffer.from(await response.arrayBuffer());
+  assert.equal(data.toString("ascii", 8, 12), "WEBP");
+});
