@@ -6,7 +6,7 @@ import {VehiclePreview} from '../preview/VehiclePreview';
 import {BeforeAfterSlider} from '../preview/BeforeAfterSlider';
 
 
-const layouts=[['minimal','Minimal'],['diagonal','Diagonale'],['lower','Fascia inferiore'],['wave','Onda'],['geo','Geometrica'],['half','Half wrap']];
+const layouts=[['minimal','Nessun motivo'],['diagonal','Diagonale'],['lower','Fascia inferiore'],['wave','Onda'],['geo','Geometrica'],['half','Half wrap']];
 const fields=[['company','Nome azienda'],['activity','Attività / slogan'],['phone','Telefono'],['email','Email'],['website','Sito web'],['address','Indirizzo']];
 const safeColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
 function CompactArtwork({graphic:g,view,editable,selected,setSelected,onChange}){
@@ -18,8 +18,8 @@ function CompactArtwork({graphic:g,view,editable,selected,setSelected,onChange})
   const posFor=k=>draft?.key===k?draft.pos:(g.placements?.[view]?.[k]||{x:0,y:0,scale:1,rotation:0});
   const point=e=>{const svg=e.currentTarget.ownerSVGElement;return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());};
   const handlers=(key,mode,cx,cy)=>({onPointerDown:e=>{if(!editable||e.button>0)return;e.preventDefault();e.stopPropagation();setSelected(key);const p=point(e),start=posFor(key);drag.current={key,mode,p,start,cx,cy,id:e.pointerId,clientX:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);},onPointerMove:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;e.preventDefault();const p=point(e),v={...d.start};if(d.mode==='move'){v.x=Math.max(-1200,Math.min(1200,v.x+p.x-d.p.x));v.y=Math.max(-700,Math.min(700,v.y+p.y-d.p.y));}else if(d.mode==='rotate')v.rotation=Math.round(d.start.rotation+(e.clientX-d.clientX)*.7);else v.scale=Math.max(.2,Math.min(4,d.start.scale*Math.hypot(p.x-d.cx-d.start.x,p.y-d.cy-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.cx-d.start.x,d.p.y-d.cy-d.start.y))));d.pos=v;setDraft({key:d.key,pos:v});},onPointerUp:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;drag.current=null;setDraft(null);if(d.pos)onChange({placements:{...g.placements,[view]:{...g.placements?.[view],[d.key]:d.pos}}});},onPointerCancel:()=>{drag.current=null;setDraft(null);},onLostPointerCapture:()=>{drag.current=null;setDraft(null);}});
-  const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale})`;};
-  const handles=(k,x,y,w,h,angle=0)=>editable&&<g transform={transform(k,x,y,angle)} style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none',pointerEvents:'all'}}><rect x={-w/2} y={-h/2} width={w} height={h} fill="transparent" stroke={selected===k?'#E0B840':'transparent'} vectorEffect="non-scaling-stroke" {...handlers(k,'move',x,y)}/>{selected===k&&<><circle cx={w/2} cy={h/2} r="18" fill="#E0B840" {...handlers(k,'resize',x,y)}/><circle cy={-h/2-35} r="18" fill="#E0B840" {...handlers(k,'rotate',x,y)}/></>}</g>;
+  const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale}) scale(${p.flipX?-1:1} ${p.flipY?-1:1})`;};
+  const handles=(k,x,y,w,h,angle=0)=>editable&&<g transform={transform(k,x,y,angle)} style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none',pointerEvents:'all'}}><rect x={-w/2} y={-h/2} width={w} height={h} fill="transparent" stroke={selected===k?'#E0B840':'transparent'} vectorEffect="non-scaling-stroke" {...handlers(k,'move',x,y)}/>{selected===k&&<><circle cx={w/2} cy={h/2} r="32" fill="#E0B840" fillOpacity=".85" stroke="white" strokeWidth="3" {...handlers(k,'resize',x,y)}/><circle cy={-h/2-35} r="28" fill="#E0B840" stroke="white" strokeWidth="3" {...handlers(k,'rotate',x,y)}/></>}</g>;
   const contacts=fields.slice(2).filter(([k])=>g[k]);
   const block=(x,y,w,angle,key)=> <g transform={transform(key,x,y,angle)} fill={ink} fontFamily="Inter, Arial, sans-serif" fontWeight="500">{contacts.map(([k],i)=><g key={k} transform={`translate(0 ${i*19})`}>{g.icons!==false&&<g fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{k==='phone'?<path d="M1 1h4l2 4-2 2q2 4 6 6l2-2 4 2v4Q2 18 1 1Z" transform="scale(.65)"/>:k==='email'?<><rect x="0" y="1" width="12" height="9" rx="1"/><path d="m1 2 5 4 5-4"/></>:k==='website'?<><circle cx="6" cy="6" r="5"/><path d="M1 6h10M6 1q-5 5 0 10q5-5 0-10"/></>:<><path d="M6 13Q-4 3 6 0Q16 3 6 13Z"/><circle cx="6" cy="4" r="1.5"/></>}</g>}<text x={g.icons===false?0:18} y="10" fontSize={Math.min(15,w/Math.max(1,String(g[k]).length)*1.6)}>{String(g[k]).slice(0,100)}</text></g>)}</g>;
   const pos=g.positions?.[view]||{};
@@ -32,12 +32,19 @@ function CompactArtwork({graphic:g,view,editable,selected,setSelected,onChange})
     {g.layout==='geo'&&<><path d="M0 0H130L0 280Z" fill={p}/><path d="M0 280L130 400H0Z" fill={q}/></>}
     {g.layout==='half'&&<><path d="M0 0H100L180 400H0Z" fill={p}/><path d="M100 0H110L190 400H180Z" fill={q}/></>}
     </g></g>
+    {rear&&g.rearMotif&&g.layout!=='minimal'&&<g transform={transform('rearMotif',455,335,-2)}><g transform="translate(-200 -200)" opacity=".92">    {g.layout==='diagonal'&&<><path d="M0 0H85L240 400H0Z" fill={p}/><path d="M85 0H100L255 400H240Z" fill={q}/></>}
+    {g.layout==='lower'&&<><path d="M0 245H400V400H0Z" fill={p}/><path d="M0 235H400V245H0Z" fill={q}/></>}
+    {g.layout==='wave'&&<><path d="M0 100Q150 330 400 180V400H0Z" fill={p}/><path d="M0 100Q150 330 400 180" stroke={q} strokeWidth="12" fill="none"/></>}
+    {g.layout==='geo'&&<><path d="M0 0H130L0 280Z" fill={p}/><path d="M0 280L130 400H0Z" fill={q}/></>}
+    {g.layout==='half'&&<><path d="M0 0H100L180 400H0Z" fill={p}/><path d="M100 0H110L190 400H180Z" fill={q}/></>}
+</g></g>}
     {/^data:image\/png;base64,/.test(g.logo||'')&&<g transform={transform('logo',rear?910:1210,210,rear?6:-5)}><image href={g.logo} x="-90" y="-35" width="180" height="70" preserveAspectRatio="xMidYMid meet"/></g>}
     {['company','activity'].map((k,i)=><g key={k} transform={transform(k,rear?910:1210,265+i*30,rear?6:-5)}><text fill={ink} textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontSize={i?17:30} fontWeight={i?500:600}>{g[k]}</text></g>)}
     {block(rear?1140:805,rear?447:458,rear?125:190,rear?3:-9,'contacts')}
     {rear&&g.rearContacts&&block(275,230,260,0,'rearContacts')}
     </g>
     {g.layout&&g.layout!=='minimal'&&handles('motif',rear?930:1210,rear?340:350,400,400,rear?8:-10)}
+    {rear&&g.rearMotif&&g.layout!=='minimal'&&handles('rearMotif',455,335,400,400,-2)}
     {g.logo&&handles('logo',rear?910:1210,210,180,70,rear?6:-5)}
     {['company','activity'].map((k,i)=>g[k]&&<g key={k}>{handles(k,rear?910:1210,265+i*30,Math.max(90,Math.min(300,g[k].length*(i?10:17))),32,rear?6:-5)}</g>)}
     {contacts.length>0&&handles('contacts',rear?1140:805,rear?447:458,180,90,rear?3:-9)}
@@ -58,6 +65,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const compact=vehicle==='commercial_compact', graphic=selections.graphics;
   const [uploadError,setUploadError]=useState('');
   const changeGraphic=patch=>onSelect('graphics',{id:'graphics',label:'Grafica personalizzata',...graphic,...patch});
+  const adjustSelected=fn=>{const p={x:0,y:0,scale:1,rotation:0,...graphic?.placements?.[view]?.[selected]};changeGraphic({placements:{...graphic?.placements,[view]:{...graphic?.placements?.[view],[selected]:fn(p)}}});};
   const uploadLogo=async file=>{
     if(!file)return;
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10000000){setUploadError('Usa PNG, JPEG o WebP fino a 10 MB.');return;}
@@ -75,6 +83,13 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
         {(wrap||graphic)&&<button type="button" onClick={()=>setCompare(v=>!v)} className="rounded-lg border px-3 py-2">{compare?'Chiudi confronto':'Prima / Dopo'}</button>}
         {compact&&<><button type="button" onClick={()=>setZoom(z=>z===1?1.35:z===1.35?1.7:1)} className="rounded-lg border px-3 py-2">Zoom {Math.round(zoom*100)}%</button><button type="button" onClick={()=>{const p={...graphic?.placements?.[view]};delete p[selected];changeGraphic({placements:{...graphic?.placements,[view]:p}});}} className="rounded-lg border px-3 py-2">Ripristina elemento</button></>}<button type="button" onClick={()=>{onResetAll();setCompare(false);}} className="ml-auto rounded-lg border px-3 py-2">Ripristina</button>
       </div>
+      {compact&&graphic&&panel!=='wrap'&&!compare&&<div className="flex flex-wrap gap-2 border-t p-2 text-xs text-[#333]">
+      <select aria-label="Elemento da modificare" className="rounded border p-2" value={selected} onChange={e=>setSelected(e.target.value)}>{[['motif','Fiancata'],...(view==='rear'&&graphic.rearMotif?[['rearMotif','Portellone']]:[]),['logo','Logo'],['company','Nome'],['activity','Slogan'],['contacts','Contatti'],...(view==='rear'&&graphic.rearContacts?[['rearContacts','Contatti posteriori']]:[])].map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+      <button type="button" aria-label="Riduci elemento" className="min-h-11 min-w-11 rounded border text-lg" onClick={()=>adjustSelected(p=>({...p,scale:Math.max(.2,p.scale/1.12)}))}>−</button>
+      <button type="button" aria-label="Ingrandisci elemento" className="min-h-11 min-w-11 rounded border text-lg" onClick={()=>adjustSelected(p=>({...p,scale:Math.min(4,p.scale*1.12)}))}>+</button>
+      <button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipX:!p.flipX}))}>Rifletti ↔</button>
+      <button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipY:!p.flipY}))}>Rifletti ↕</button>
+      </div>}
     </section>
     <aside className="space-y-4 rounded-xl border border-[#2A2A3E] bg-[#13131F] p-4 text-white">
       <h2 className="text-xl font-semibold">Personalizza il veicolo commerciale</h2>
@@ -93,7 +108,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
       {panel!=='wrap'&&<section className="space-y-2 border-t border-[#2A2A3E] pt-3">
         {!compact&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(selections.graphics)} onChange={e=>e.target.checked?onSelect('graphics',{id:'graphics',label:'Grafica personalizzata',notes:''}):onReset('graphics')}/>Grafica aziendale personalizzata</label>}
         {compact&&<div className="space-y-3">
-      {panel==='motifs'&&<><label className="block text-xs">Layout<select className="mt-1 w-full bg-[#1A1A2E] rounded p-2" value={graphic?.layout||'minimal'} onChange={e=>changeGraphic({layout:e.target.value})}>{layouts.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+      {panel==='motifs'&&<><h3 className="font-semibold text-[#E0B840]">Scegli il motivo pubblicitario</h3><div className="grid grid-cols-2 gap-2">{layouts.map(([id,label])=><button type="button" key={id} aria-pressed={(graphic?.layout||'minimal')===id} onClick={()=>{changeGraphic({layout:id});setSelected('motif');}} className={`rounded-lg border p-2 text-xs ${(graphic?.layout||'minimal')===id?'border-[#E0B840]':'border-[#444]'}`}><svg viewBox="0 0 100 48" className="mb-1 w-full rounded bg-[#eee]"><g transform="scale(.25 .12)">{id==='diagonal'&&<path d="M0 0H85L240 400H0Z" fill="#173c65"/>}{id==='lower'&&<path d="M0 245H400V400H0Z" fill="#173c65"/>}{id==='wave'&&<path d="M0 100Q150 330 400 180V400H0Z" fill="#173c65"/>}{id==='geo'&&<path d="M0 0H130L0 280Z" fill="#173c65"/>}{id==='half'&&<path d="M0 0H100L180 400H0Z" fill="#173c65"/>}</g></svg>{label}</button>)}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!graphic?.rearMotif} onChange={e=>{changeGraphic({rearMotif:e.target.checked});if(e.target.checked){onViewChange('rear');setSelected('rearMotif');}else setSelected('motif');}}/>Estendi il motivo al portellone posteriore</label>
       <div className="flex flex-wrap gap-3">{[['primary','Principale','#173c65'],['secondary','Secondario','#ed8b35'],['ink','Testi e icone','#253746']].map(([key,label,fallback])=><label key={key} className="text-xs">{label}<button type="button" aria-label={label} onClick={()=>setPalette(p=>p===key?null:key)} className="block h-9 w-12 rounded border" style={{background:safeColor(graphic?.[key],fallback)}}/></label>)}</div>{palette&&<div className="grid grid-cols-6 gap-2">{['#FFFFFF','#151515','#8290A3','#173C65','#4263EB','#2763AE','#00AACC','#C5EF69','#168A48','#F2D238','#F28C38','#C32D35','#8B1648','#6339A5','#713D22','#B8E9FA','#E0B840','#555555'].map(c=><button key={c} type="button" aria-label={c} className="h-9 rounded border" style={{background:c}} onClick={()=>{changeGraphic({[palette]:c});setPalette(null);}}/>)}</div>}
       </>}{panel==='logo'&&<><label className="block text-xs">Logo<input className="block w-full text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>uploadLogo(e.target.files?.[0])}/></label>
       {uploadError&&<p role="alert" className="text-xs text-red-300">{uploadError}</p>}
