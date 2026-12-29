@@ -57,7 +57,7 @@ export const VEHICLE_ASSETS = [
     home: '/assets/vehicles/station-wagon/Stationwagon-HOME2.png',
     homeCandidates: ['Stationwagon-HOME2.png', 'Stationwagon-HOME.png'],
     views: { front: 'colori base/*.png', rear: 'colori base/*-rear.png' },
-    runtimeViews: { front: '/assets/vehicles/station-wagon/base/bianco.png', rear: '/assets/vehicles/station-wagon/base/bianco-rear.png' },
+    runtimeViews: { front: '/assets/vehicles/station-wagon/v1/base/bianco-front.webp', rear: '/assets/vehicles/station-wagon/v1/base/bianco-rear.webp' },
     zones: ['cofano', 'tetto', 'specchietto', 'faro posteriore', 'vetri scuri'],
     layers: {
       cofano: 'cofano/*.png',
@@ -71,7 +71,7 @@ export const VEHICLE_ASSETS = [
       vetriRear: 'vetri scuri post/*.png',
     },
     graphics: ['grafiche/front/*.png', 'grafiche/rear/*.png'],
-    notes: ['Sono presenti due immagini HOME; viene usata HOME.png, HOME2.png resta candidata.'],
+    notes: ['Cinque colori originali, maschere e viste calibrate sui PSD Station Wagon.'],
   },
   {
     id: 'van',

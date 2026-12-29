@@ -1,1 +1,1 @@
-export const supportsIndependentWrap=vehicle=>['city_car','suv'].includes(vehicle);
+export const supportsIndependentWrap=vehicle=>['city_car','suv','station_wagon'].includes(vehicle);

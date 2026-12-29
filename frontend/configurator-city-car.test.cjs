@@ -227,7 +227,7 @@ test('Showroom has its own background, plus separate silhouette and ground for b
   }
   const renderer = fs.readFileSync(path.join(root,'preview/VehiclePreview.jsx'),'utf8');
   assert.match(renderer,/backgroundImage:.*premium-depth\.webp/);
-  assert.match(renderer,/mask=\{showroom && !suv \?/);
+  assert.match(renderer,/mask=\{showroom && !maskedVehicle \?/);
 });
 
 test('Glass VLT preserves highlights and makes interior progressively darker', async () => {

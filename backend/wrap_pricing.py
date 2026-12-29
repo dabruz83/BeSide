@@ -110,19 +110,19 @@ def decode_graphics_logo(data: str):
 
 def validate_graphics_logo(data: QuoteRequest):
     if data.graphics_logo:
-        if data.vehicle not in {"city","suv"} or not any(line.service=="graphics" for line in data.lines):
-            raise HTTPException(422,"Il logo richiede una lavorazione grafica City Car o SUV")
+        if data.vehicle not in {"city","suv","wagon"} or not any(line.service=="graphics" for line in data.lines):
+            raise HTTPException(422,"Il logo richiede una lavorazione grafica City Car, SUV o Station Wagon")
         decode_graphics_logo(data.graphics_logo)
 
 def estimate_prices(data: EstimateInput, entries: list[dict]):
     if len({line.service for line in data.lines}) != len(data.lines):
         raise HTTPException(422, "Lavorazioni duplicate")
     # The whole-body price already includes normal wrap work. Only explicit
-    # installer-defined accent supplements may be combined with a City Car full wrap.
+    # installer-defined accent supplements may be combined with a supported vehicle full wrap.
     services = {line.service for line in data.lines}
     accents = {"full_wrap_accent_cofano", "full_wrap_accent_tetto", "full_wrap_accent_specchietti"}
-    if services & accents and (data.vehicle not in {"city","suv"} or "full_wrap" not in services):
-        raise HTTPException(422, "Supplementi a contrasto disponibili solo con full wrap City Car o SUV")
+    if services & accents and (data.vehicle not in {"city","suv","wagon"} or "full_wrap" not in services):
+        raise HTTPException(422, "Supplementi a contrasto disponibili solo con full wrap City Car, SUV o Station Wagon")
     if "full_wrap" in {line.service for line in data.lines} and any(line.service in {"cofano","tetto","specchietti","porte_fiancate","parte_inferiore"} for line in data.lines):
         raise HTTPException(422, "Full wrap e singole parti della carrozzeria non cumulabili")
     if data.vehicle.startswith("commercial_") and any(line.service not in {"full_wrap", "graphics"} for line in data.lines):

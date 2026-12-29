@@ -1,3 +1,4 @@
+import {STATION_CANVAS,STATION_VIEW_BOX,STATION_SHADOWS} from '../data/stationRenderAssets';
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
@@ -33,18 +34,18 @@ export const VehiclePreview = ({
       </div>
     );
   }
-  const suv=vehicleType==='suv';
-  if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || suv || isCommercial(vehicleType)) {
+  const suv=vehicleType==='suv',station=vehicleType==='station_wagon',maskedVehicle=suv||station;
+  if ((vehicleType === 'city_car' && CITY_CAR_VIEW_BOX[view]) || maskedVehicle || isCommercial(vehicleType)) {
     const commercial = isCommercial(vehicleType);
     // City Car original PNGs include portions of a white stage; isolate the
     // vehicle using the original PSD silhouette and render the ground separately.
     // Other vehicles retain their approved preview until showroom-ready assets exist.
     const showroom = !commercial;
     const showroomRoot = '/assets/vehicles/showroom';
-    const groundShadow = suv ? SUV_SHADOWS[view] : showroom ? `${showroomRoot}/city-${view}-shadow.png` : null;
+    const groundShadow = station ? STATION_SHADOWS[view] : suv ? SUV_SHADOWS[view] : showroom ? `${showroomRoot}/city-${view}-shadow.png` : null;
     const silhouetteId = `${idPrefix}-silhouette`;
-    const { width, height } = commercial ? COMMERCIAL_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
-    const viewBox= commercial ? [0,0,width,height] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
+    const { width, height } = commercial ? COMMERCIAL_CANVAS : station ? STATION_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
+    const viewBox= commercial ? [0,0,width,height] : station ? STATION_VIEW_BOX[view] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
@@ -55,17 +56,17 @@ export const VehiclePreview = ({
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs>
             <clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath>
-            {showroom && !suv && <mask id={silhouetteId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
+            {showroom && !maskedVehicle && <mask id={silhouetteId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
               <image href={`${showroomRoot}/city-${view}-mask.png`} {...frame} />
             </mask>}
           </defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
-          {suv && <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY} width={frameWidth} height={frameHeight} preserveAspectRatio="none" />}
+          {maskedVehicle && <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY} width={frameWidth} height={frameHeight} preserveAspectRatio="none" />}
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
-          <image href={viewAsset} {...frame} mask={showroom && !suv ? `url(#${silhouetteId})` : undefined} />
+          <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {
             if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange}/>;
-            if (suv && layer.type==='suv-tint') {
+            if (maskedVehicle && layer.type==='suv-tint') {
               const maskId=`${idPrefix}-suv-tint-mask-${index}`, filterId=`${idPrefix}-suv-tint-filter-${index}`;
               const glass=layer.kind==='glass';
               const curve=glass?suvGlassTintTransfer(layer.level):null;

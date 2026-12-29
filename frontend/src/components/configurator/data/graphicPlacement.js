@@ -25,20 +25,20 @@ export function isFrontHoodPoint({x,y}){
   return x>=l0+(l1-l0)*t && x<=r0+(r1-r0)*t;
 }
 export function clampPlacement(p,view='front',vehicle='city_car'){
-  const limits=vehicle==='suv'?[850,4850,1410,3230]:view==='rear'?[1250,7630,1580,3710]:[1390,7780,1510,3720];
-  return {x:Math.round(clamp(finite(p.x,vehicle==='suv'?3650:5650),limits[0],limits[1])),
-    y:Math.round(clamp(finite(p.y,vehicle==='suv'?2450:2790),limits[2],limits[3])),
+  const limits=vehicle==='station_wagon'?[730,4930,1600,3200]:vehicle==='suv'?[850,4850,1410,3230]:view==='rear'?[1250,7630,1580,3710]:[1390,7780,1510,3720];
+  return {x:Math.round(clamp(finite(p.x,vehicle==='station_wagon'?3550:vehicle==='suv'?3650:5650),limits[0],limits[1])),
+    y:Math.round(clamp(finite(p.y,['suv','station_wagon'].includes(vehicle)?2450:2790),limits[2],limits[3])),
     scale:Math.round(clamp(finite(p.scale,1),.35,2.7)*100)/100,
     rotation:Math.round(normalizeRotation(p.rotation))};
 }
 export function graphicPlacement(g,view,item,vehicle='city_car'){
   const current=g.layout?.[view]?.[item];
   if(item==='motif')return clampPlacement({...defaultMotifPlacement(g.preset,view,vehicle),...current},view,vehicle);
-  const baseX=(vehicle==='suv'?3650:view==='front'?5650:5700)+finite(g.positionX,0);
-  const baseY=(vehicle==='suv'?2450:2790)+finite(g.positionY,0);
+  const baseX=(vehicle==='station_wagon'?3550:vehicle==='suv'?3650:view==='front'?5650:5700)+finite(g.positionX,0);
+  const baseY=(['suv','station_wagon'].includes(vehicle)?2450:2790)+finite(g.positionY,0);
   const both=Boolean(g.text?.trim()&&g.logo);
   // Preserve earlier drafts and separate the text from the image if both exist.
-  const defaults={x:baseX,y:baseY+(item==='image'?-240:both?120:0)*(vehicle==='suv'?.56:1),scale:finite(g.scale,1),rotation:0};
+  const defaults={x:baseX,y:baseY+(item==='image'?-240:both?120:0)*(['suv','station_wagon'].includes(vehicle)?.56:1),scale:finite(g.scale,1),rotation:0};
   return clampPlacement({...defaults,...current},view,vehicle);
 }
 export function withGraphicPlacement(g,view,item,placement,vehicle='city_car'){
@@ -60,7 +60,23 @@ function suvPlane(view,{x,y},item){
  else if(view==='rear'&&x<1650){name='portellone';matrix=[.86,.035,-.11,.94];}
  return {name,matrix:matrix.map(n=>n*4800/8600)};
 }
+const STATION_HOOD_ROWS=[[2180,1692,2834],[2200,1500,2768],[2220,1348,2700],[2240,1230,2632],[2260,1134,2564],[2280,1064,2498],[2300,1016,2430],[2320,976,2362],[2340,942,2294],[2360,908,2226],[2380,876,2188],[2400,858,2164],[2420,842,2144],[2440,836,2046],[2460,838,1856],[2480,838,1764]];
+export function isStationHoodPoint({x,y}){
+ const i=STATION_HOOD_ROWS.findIndex(row=>row[0]>=y);
+ if(i<=0)return false;
+ const [y0,l0,r0]=STATION_HOOD_ROWS[i-1],[y1,l1,r1]=STATION_HOOD_ROWS[i],t=(y-y0)/(y1-y0);
+ return x>=l0+(l1-l0)*t&&x<=r0+(r1-r0)*t;
+}
+function stationPlane(view,{x,y},item){
+ let name='fiancata',matrix=view==='front'?[.94,item==='motif'?-.09:-.07,.015,.98]:[.96,-.035,.045,.98];
+ if(y<(view==='front'?1830:1810)){name='tetto';matrix=view==='front'?[.86,-.015,-.42,.27]:[.88,-.015,.37,.27];}
+ else if(view==='front'&&isStationHoodPoint({x,y})){name='cofano';matrix=[.88,.025,-.72,.35];}
+ else if(view==='front'&&x<1250){name='paraurti';matrix=[.88,.025,-.025,.94];}
+ else if(view==='rear'&&x<2100){name='portellone';matrix=[.86,.035,-.11,.94];}
+ return {name,matrix:matrix.map(n=>n*4800/8600)};
+}
 export function graphicPlane(view,{x,y},vehicle='city_car',item){
+  if(vehicle==='station_wagon')return stationPlane(view,{x,y},item);
   if(vehicle==='suv')return suvPlane(view,{x,y},item);
   if(y<1990) return view==='front'?{name:'tetto',matrix:[.86,-.015,-.42,.27]}:{name:'tetto',matrix:[.88,-.015,.37,.27]};
   if(view==='front'&&isFrontHoodPoint({x,y}))return {name:'cofano',matrix:[.88,.025,-.72,.35]};
@@ -90,7 +106,7 @@ export function graphicRotationHandle(view,p,bounds,vehicle='city_car',item){
   const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y},vehicle,item);
   const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y},vehicle,item);
   const dx=right.x-top.x,dy=right.y-top.y,n=Math.hypot(dx,dy)||1;
-  const gap=vehicle==='suv'?168:300;
+  const gap=['suv','station_wagon'].includes(vehicle)?168:300;
   return {top,handle:{x:top.x+gap*dy/n,y:top.y-gap*dx/n}};
 }
 export function screenToGraphicPoint(clientX,clientY,rect,box){

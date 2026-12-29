@@ -1,10 +1,11 @@
+import {STATION_BASE_COLORS,STATION_INTERACTIVE_ZONES,STATION_GRAPHIC_PRESETS,getStationWrapOverlays,getStationGlassOverlays,buildStationGraphic} from './stationRenderAssets';
 import {CITY_CAR_BASE_COLORS,CITY_CAR_INTERACTIVE_ZONES} from './cityCarInteractiveAssets';
 import {getCityCarWrapOverlays,getCityCarGlassOverlays,buildCityGraphic,GRAPHIC_PRESETS} from './cityCarRenderAssets';
 import {SUV_BASE_COLORS,SUV_INTERACTIVE_ZONES,SUV_GRAPHIC_PRESETS,getSuvWrapOverlays,getSuvGlassOverlays,buildSuvGraphic} from './suvRenderAssets';
 export {supportsIndependentWrap} from './renderableVehicles';
-export const getVehicleBaseColors=vehicle=>vehicle==='suv'?SUV_BASE_COLORS:vehicle==='city_car'?CITY_CAR_BASE_COLORS:[];
-export const getVehicleInteractiveZones=vehicle=>vehicle==='suv'?SUV_INTERACTIVE_ZONES:vehicle==='city_car'?CITY_CAR_INTERACTIVE_ZONES:[];
-export const getVehicleWrapOverlays=(vehicle,selections,view)=>vehicle==='suv'?getSuvWrapOverlays(selections,view):vehicle==='city_car'?getCityCarWrapOverlays(selections,view):[];
-export const getVehicleGlassOverlays=(vehicle,tinting,view)=>vehicle==='suv'?getSuvGlassOverlays(tinting,view):vehicle==='city_car'?getCityCarGlassOverlays(tinting,view):[];
-export const graphicPresetsForVehicle=vehicle=>vehicle==='suv'?SUV_GRAPHIC_PRESETS:GRAPHIC_PRESETS;
-export const buildVehicleGraphic=(vehicle,selection)=>vehicle==='suv'?buildSuvGraphic(selection):buildCityGraphic(selection);
+export const getVehicleBaseColors=vehicle=>vehicle==='station_wagon'?STATION_BASE_COLORS:vehicle==='suv'?SUV_BASE_COLORS:vehicle==='city_car'?CITY_CAR_BASE_COLORS:[];
+export const getVehicleInteractiveZones=vehicle=>vehicle==='station_wagon'?STATION_INTERACTIVE_ZONES:vehicle==='suv'?SUV_INTERACTIVE_ZONES:vehicle==='city_car'?CITY_CAR_INTERACTIVE_ZONES:[];
+export const getVehicleWrapOverlays=(vehicle,selections,view)=>vehicle==='station_wagon'?getStationWrapOverlays(selections,view):vehicle==='suv'?getSuvWrapOverlays(selections,view):vehicle==='city_car'?getCityCarWrapOverlays(selections,view):[];
+export const getVehicleGlassOverlays=(vehicle,tinting,view)=>vehicle==='station_wagon'?getStationGlassOverlays(tinting,view):vehicle==='suv'?getSuvGlassOverlays(tinting,view):vehicle==='city_car'?getCityCarGlassOverlays(tinting,view):[];
+export const graphicPresetsForVehicle=vehicle=>vehicle==='station_wagon'?STATION_GRAPHIC_PRESETS:vehicle==='suv'?SUV_GRAPHIC_PRESETS:GRAPHIC_PRESETS;
+export const buildVehicleGraphic=(vehicle,selection)=>vehicle==='station_wagon'?buildStationGraphic(selection):vehicle==='suv'?buildSuvGraphic(selection):buildCityGraphic(selection);

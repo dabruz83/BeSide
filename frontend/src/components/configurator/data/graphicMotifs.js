@@ -32,6 +32,14 @@ export function motifBounds(preset){
 }
 export function defaultMotifPlacement(id,view,vehicle='city_car'){
  const preset=getMotif(id),suv=vehicle==='suv',front=view==='front';
+ if(vehicle==='station_wagon'){
+   const side={x:front?3550:3650,y:front?2740:2670};
+   let pos=side,rotation=0;
+   if(preset?.surface==='side-high')pos={x:front?3780:3510,y:front?2440:2380};
+   if(preset?.surface==='fender')pos=front?{x:2810,y:2390}:{x:4450,y:2210};
+   if(preset?.surface==='hood'||preset?.surface==='hood-stripe'){pos=front?{x:1900,y:2310}:{x:3650,y:2420};if(front&&preset.surface==='hood-stripe')rotation=90;}
+   return {...pos,scale:1,rotation};
+ }
  const side=suv?{x:front?3770:3730,y:front?2560:2540}:{x:front?5600:5550,y:front?3260:3240};
  if(!preset)return {...side,scale:1,rotation:0};
  let pos=side,rotation=0;

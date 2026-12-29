@@ -51,7 +51,7 @@ export function buildCityGraphic(selection={},presets=GRAPHIC_PRESETS,vehicle='c
   const positions=GRAPHIC_VIEWS.flatMap(view=>GRAPHIC_ITEMS.filter(item=>item==='motif'?preset:item==='text'?text.trim():g.logo).map(item=>{
     const {x,y,scale,rotation}=layout[view][item];return (view==='front'?'Ant':'Post')+' '+(item==='motif'?'motivo':item==='text'?'scritta':'immagine')+': '+x+'/'+y+' ×'+scale+' · '+rotation+'°';
   }));
-  return {...g,preset:preset?.id||'',text,layout,label,code:vehicle==='suv'?'suv-graphics':'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
+  return {...g,preset:preset?.id||'',text,layout,label,code:vehicle==='suv'?'suv-graphics':vehicle==='station_wagon'?'wagon-graphics':'city-graphics',notes:[label,'Colore grafica: '+g.hex,...positions,g.logo?'Immagine: '+g.logo.name:''].filter(Boolean).join(' | ').slice(0,500)};
 }
 export function getCityGraphicOverlay(selection,view) {
   if(!selection)return null;

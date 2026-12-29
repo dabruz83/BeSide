@@ -79,7 +79,7 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
         </g>
         {chosen&&<g>
           <line x1={rotation.top.x} y1={rotation.top.y} x2={rotation.handle.x} y2={rotation.handle.y} stroke="#E0B840" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-          <g transform={`translate(${rotation.handle.x} ${rotation.handle.y}) scale(${vehicle==='suv'?.56:1})`}>
+          <g transform={`translate(${rotation.handle.x} ${rotation.handle.y}) scale(${['suv','station_wagon'].includes(vehicle)?.56:1})`}>
             <circle r="100" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
             <path d="M 43 -30 A 52 52 0 1 0 43 30 M 43 -30 L 5 -33 M 43 -30 L 43 -67" fill="none" stroke="#151515" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
             <circle r="105" fill="transparent" stroke="transparent" strokeWidth="28" vectorEffect="non-scaling-stroke"

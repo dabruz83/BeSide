@@ -71,7 +71,8 @@ class TestPriceEngine(unittest.TestCase):
         self.assertEqual(estimate(rows[:2],lines,"city")["mode"],"quote")
         suv_rows=[{**entry,"vehicle":"suv"} for entry in rows]
         self.assertEqual(estimate(suv_rows,lines,"suv")["min_cents"],155000)
-        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("wagon",lines)]:
+        self.assertEqual(estimate([{**entry,"vehicle":"wagon"} for entry in rows],lines,"wagon")["min_cents"],155000)
+        for vehicle, items in [("city",[lines[1]]),("city",[line(),line(service="cofano")]),("minivan",lines)]:
             with self.assertRaises(HTTPException): estimate(rows,items,vehicle)
 
 
@@ -114,6 +115,7 @@ class TestRoutes(unittest.TestCase):
         raw=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"\x00\xff\x00\x00\xff"))+chunk(b"IEND",b"")
         logo="data:image/png;base64,"+base64.b64encode(raw).decode()
         data={"vehicle":"city","lines":[line(service="graphics",manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"quote"},"graphics_logo":logo}
+        self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"vehicle":"wagon"}).status_code,201)
         r=self.client.post("/api/wrap-pricing/requests",json=data)
         self.assertEqual(r.status_code,201,r.text)
         rid=r.json()["request_id"]
