@@ -9,11 +9,11 @@ const revision='?v=mb3';
 const pair=(dir,version='')=>Object.fromEntries(views.map(view=>[view,root+'/'+dir+'/'+view+'.webp'+version]));
 export const MINIBUS_CANVAS={width:4800,height:3000};
 export const MINIBUS_VIEW_BOX={front:[0,0,4800,3000],rear:[0,0,4800,3000]};
-export const MINIBUS_BASE_COLORS=['bianco','nero','rosso','grigio','blu'].map(id=>({id,label:id[0].toUpperCase()+id.slice(1),front:root+'/base/'+id+'-front.webp'+(id==='bianco'?revision:'?v=mb5'),rear:root+'/base/'+id+'-rear.webp'+revision}));
+export const MINIBUS_BASE_COLORS=['bianco','nero','rosso','grigio','blu'].map(id=>({id,label:id[0].toUpperCase()+id.slice(1),front:root+'/base/'+id+'-front.webp'+(id==='bianco'?revision:'?v=mb6'),rear:root+'/base/'+id+'-rear.webp'+revision}));
 export const MINIBUS_REFERENCE=pair('reference','?v=mb2');
 export const MINIBUS_SHADOWS=pair('shadows');
 export const MINIBUS_MASKS={
- full_wrap:{front:root+'/masks/full-wrap/front.webp?v=mb5',rear:root+'/masks/full-wrap/rear.webp'+revision},specchietti:pair('masks/specchietti','?v=mb4'),
+ full_wrap:{front:root+'/masks/full-wrap/front.webp?v=mb6',rear:root+'/masks/full-wrap/rear.webp'+revision},specchietti:pair('masks/specchietti','?v=mb4'),
  cofano:{front:root+'/masks/cofano/front.webp?v=mb4'},tetto:{front:root+'/masks/tetto/front.webp',rear:root+'/masks/tetto/rear.webp?v=mb4'},
  vetri:pair('masks/vetri','?v=mb2'),fari:pair('masks/fari'),
 };
