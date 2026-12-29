@@ -15,7 +15,7 @@ function CompactArtwork({graphic:g,view,editable,selected,setSelected,onChange})
   const rear=view==='rear', p=safeColor(g.primary,'#173c65'), q=safeColor(g.secondary,'#ed8b35'), ink=safeColor(g.ink,'#253746');
   const side=rear?'M760 150 L1050 180 L1090 390 L1120 550 L980 570 L950 510 L770 500Z':'M1040 190 L1350 170 L1390 350 L1370 450 L1240 500 L1050 530Z';
   const id='compact-art-'+uid;
-  const posFor=k=>draft?.key===k?draft.pos:(g.placements?.[view]?.[k]||{x:0,y:0,scale:1,rotation:0});
+  const posFor=k=>draft?.key===k?draft.pos:({x:0,y:0,scale:k==='motif'?1.65:k==='rearMotif'?1.35:1,rotation:0,...g.placements?.[view]?.[k]});
   const point=e=>{const svg=e.currentTarget.ownerSVGElement;return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());};
   const handlers=(key,mode,cx,cy)=>({onPointerDown:e=>{if(!editable||e.button>0)return;e.preventDefault();e.stopPropagation();setSelected(key);const p=point(e),start=posFor(key);drag.current={key,mode,p,start,cx,cy,id:e.pointerId,clientX:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);},onPointerMove:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;e.preventDefault();const p=point(e),v={...d.start};if(d.mode==='move'){v.x=Math.max(-1200,Math.min(1200,v.x+p.x-d.p.x));v.y=Math.max(-700,Math.min(700,v.y+p.y-d.p.y));}else if(d.mode==='rotate')v.rotation=Math.round(d.start.rotation+(e.clientX-d.clientX)*.7);else v.scale=Math.max(.2,Math.min(4,d.start.scale*Math.hypot(p.x-d.cx-d.start.x,p.y-d.cy-d.start.y)/Math.max(1,Math.hypot(d.p.x-d.cx-d.start.x,d.p.y-d.cy-d.start.y))));d.pos=v;setDraft({key:d.key,pos:v});},onPointerUp:e=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;drag.current=null;setDraft(null);if(d.pos)onChange({placements:{...g.placements,[view]:{...g.placements?.[view],[d.key]:d.pos}}});},onPointerCancel:()=>{drag.current=null;setDraft(null);},onLostPointerCapture:()=>{drag.current=null;setDraft(null);}});
   const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale}) scale(${p.flipX?-1:1} ${p.flipY?-1:1})`;};
@@ -65,7 +65,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const compact=vehicle==='commercial_compact', graphic=selections.graphics;
   const [uploadError,setUploadError]=useState('');
   const changeGraphic=patch=>onSelect('graphics',{id:'graphics',label:'Grafica personalizzata',...graphic,...patch});
-  const adjustSelected=fn=>{const p={x:0,y:0,scale:1,rotation:0,...graphic?.placements?.[view]?.[selected]};changeGraphic({placements:{...graphic?.placements,[view]:{...graphic?.placements?.[view],[selected]:fn(p)}}});};
+  const adjustSelected=fn=>{const p={x:0,y:0,scale:selected==='motif'?1.65:selected==='rearMotif'?1.35:1,rotation:0,...graphic?.placements?.[view]?.[selected]};changeGraphic({placements:{...graphic?.placements,[view]:{...graphic?.placements?.[view],[selected]:fn(p)}}});};
   const uploadLogo=async file=>{
     if(!file)return;
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10000000){setUploadError('Usa PNG, JPEG o WebP fino a 10 MB.');return;}
@@ -87,6 +87,9 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
       <select aria-label="Elemento da modificare" className="rounded border p-2" value={selected} onChange={e=>setSelected(e.target.value)}>{[['motif','Fiancata'],...(view==='rear'&&graphic.rearMotif?[['rearMotif','Portellone']]:[]),['logo','Logo'],['company','Nome'],['activity','Slogan'],['contacts','Contatti'],...(view==='rear'&&graphic.rearContacts?[['rearContacts','Contatti posteriori']]:[])].map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
       <button type="button" aria-label="Riduci elemento" className="min-h-11 min-w-11 rounded border text-lg" onClick={()=>adjustSelected(p=>({...p,scale:Math.max(.2,p.scale/1.12)}))}>−</button>
       <button type="button" aria-label="Ingrandisci elemento" className="min-h-11 min-w-11 rounded border text-lg" onClick={()=>adjustSelected(p=>({...p,scale:Math.min(4,p.scale*1.12)}))}>+</button>
+      <button type="button" aria-label="Ruota a sinistra di 2 gradi" className="min-h-11 min-w-11 rounded border px-2 text-lg" onClick={()=>adjustSelected(p=>({...p,rotation:p.rotation-2}))}>↶</button>
+      <button type="button" aria-label="Ruota a destra di 2 gradi" className="min-h-11 min-w-11 rounded border px-2 text-lg" onClick={()=>adjustSelected(p=>({...p,rotation:p.rotation+2}))}>↷</button>
+      <label className="flex w-full items-center gap-2 text-xs">Rotazione <input aria-label="Rotazione elemento" className="min-w-0 flex-1 accent-[#E0B840]" type="range" min="-180" max="180" step="1" value={((graphic?.placements?.[view]?.[selected]?.rotation||0)%360+540)%360-180} onChange={e=>adjustSelected(p=>({...p,rotation:Number(e.target.value)}))}/><span className="w-10 text-right">{((graphic?.placements?.[view]?.[selected]?.rotation||0)%360+540)%360-180}°</span></label>
       <button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipX:!p.flipX}))}>Rifletti ↔</button>
       <button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipY:!p.flipY}))}>Rifletti ↕</button>
       </div>}
