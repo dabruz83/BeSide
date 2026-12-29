@@ -1,3 +1,4 @@
+import {getFilmMaterial} from './filmMaterials';
 // Approved commercial v2 artwork, same transparent canvas and corrected masks.
 export const COMMERCIAL_IDS = ['commercial_compact', 'commercial_large', 'commercial_flatbed'];
 export const isCommercial = id => COMMERCIAL_IDS.includes(id);
@@ -32,7 +33,7 @@ export function commercialFinalAssets(id,baseColor,selections={}) {
 export function commercialOverlays(id,view,selections={}) {
   const selection=selections.full_wrap;
   if (!isCommercial(id) || !selection || selection.assetColor || !/^#[0-9a-f]{6}$/i.test(selection.hex||'')) return [];
-  return [{mask:commercialMask(id,view),source:commercialImage(id,view),hex:selection.hex}];
+  return [{mask:commercialMask(id,view),source:commercialImage(id,view),hex:selection.hex,zone:'full_wrap',finish:selection.surfaceFinish||selection.finish,material:getFilmMaterial(selection,view)}];
 }
 // Keep some diffuse highlight/shadow even with extremely dark swatches.
 export function commercialColorMatrix(hex) {
