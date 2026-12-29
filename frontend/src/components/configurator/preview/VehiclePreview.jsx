@@ -153,7 +153,7 @@ export const VehiclePreview = ({
                 </defs>
                 <g mask={`url(#${maskId})`} style={{isolation:'isolate'}}>
                   <image href={layer.source} {...frame} filter={`url(#${filterId})`} />
-                  {!commercial && <FilmSurface material={layer.material} id={filterId} width={width} height={height} view={view} zone={layer.zone}/>}
+                  {(!commercial || layer.material) && <FilmSurface material={layer.material} id={filterId} width={width} height={height} view={view} zone={layer.zone}/>}
                 </g>
               </g>
             );
