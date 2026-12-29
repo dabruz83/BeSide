@@ -17,11 +17,7 @@ export const SUV_MASKS={
  vetri:pair('masks/vetri'),fari:pair('masks/fari'),
 };
 export const SUV_INTERACTIVE_ZONES=[['full_wrap','Full wrap'],['specchietti','Specchietti'],['cofano','Cofano'],['tetto','Tetto']].map(([id,label])=>({id,label,variants:catalogVariantsForMask(SUV_MASKS[id])}));
-export const SUV_GRAPHIC_PRESETS=[
- ...GRAPHIC_PRESETS.filter(p=>p.id.startsWith('side-')).map(p=>({...p,views:pair('graphics/'+p.id)})),
- {id:'esagoni',label:'Esagoni',views:{front:root+'/graphics/esagoni/front.webp'}},
- {id:'cofano-design',label:'Grafica cofano',views:{front:root+'/graphics/cofano-design/front.webp'}},
-];
+export const SUV_GRAPHIC_PRESETS=GRAPHIC_PRESETS;
 export function buildSuvGraphic(selection){return buildCityGraphic(selection,SUV_GRAPHIC_PRESETS,'suv');}
 export function makeSuvColorLayer(zone,view,variant){
  const mask=SUV_MASKS[zone]?.[view];
@@ -43,8 +39,8 @@ export function getSuvWrapOverlays(selections={},view){
  }
  const graphic=selections.graphics&&buildSuvGraphic(selections.graphics);
  if(graphic){
-   const motif=SUV_GRAPHIC_PRESETS.find(p=>p.id===graphic.preset)?.views[view];
-   if(motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'suv',graphic,motif,mask:SUV_MASKS.full_wrap[view],source:SUV_REFERENCE[view]});
+   const motifPreset=SUV_GRAPHIC_PRESETS.find(p=>p.id===graphic.preset),motif=motifPreset?.views[view];
+   if(motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'suv',graphic,motif,motifPreset,mask:SUV_MASKS.full_wrap[view],source:SUV_REFERENCE[view]});
  }
  return layers.filter(Boolean);
 }

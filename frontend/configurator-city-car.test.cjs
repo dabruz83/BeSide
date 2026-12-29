@@ -337,13 +337,13 @@ test('Original motifs, text and graphic logos remain independent of full wrap an
   let state={vehicle:'city_car',zoneSelections:{full_wrap:full},zones:['full_wrap'],priceChoices:{}};
   state=applyZoneSelection(state,'graphics',g);
   assert.equal(state.zoneSelections.full_wrap,full);
-  assert.equal(m.getCityCarWrapOverlays(state.zoneSelections,'front').at(-1).motif,m.CITY_CAR_GRAPHICS.find(p=>p.id==='esagoni').views.front);
+  assert.equal(m.getCityCarWrapOverlays(state.zoneSelections,'front').at(-1).motif,m.GRAPHIC_PRESETS.find(p=>p.id==='esagoni').views.front);
   const rear=m.getCityCarWrapOverlays(state.zoneSelections,'rear').at(-1);
-  assert.equal(rear.motif,null);assert.equal(rear.type,'city-graphic');assert.equal(rear.graphic.logo,g.logo);
-  assert.equal(m.getCityGraphicOverlay({preset:'esagoni'},'rear'),null);
+  assert.equal(rear.motif,m.GRAPHIC_PRESETS.find(p=>p.id==='esagoni').views.rear);assert.equal(rear.type,'city-graphic');assert.equal(rear.graphic.logo,g.logo);
+  assert.ok(m.getCityGraphicOverlay({preset:'esagoni'},'rear'));
   assert.equal(m.getCityGraphicOverlay({preset:'rombi'},'rear'),null);
   assert.equal(m.buildCityGraphic({preset:'rombi',text:'Keep me'}).preset,'');
-  assert.equal(m.getCityGraphicOverlay({preset:'side-1'},'rear').motif,m.CITY_CAR_GRAPHICS[0].views.rear);
+  assert.equal(m.getCityGraphicOverlay({preset:'side-1'},'rear').motif,m.GRAPHIC_PRESETS[0].views.rear);
   assert.deepEqual(selectedServices(state).map(l=>l.service),['full_wrap','graphics']);
   assert.equal(calculateManualPrice(state,{entries:[]}).mode,'quote');
   state=removeZoneSelection(state,'graphics');assert.equal(state.zoneSelections.full_wrap,full);
@@ -424,4 +424,36 @@ test('Base color and personalization share a neutral floor continuation and one 
     assert.match(source,/style=\{[^\n]*previewFloorStyle\(/);
     assert.equal((source.match(/\$\{(?:isBaseColorStep \? )?PREVIEW_TOOL_DIVIDER/g)||[]).length,1);
   }
+});
+
+test('Shared motif geometry, per-view placement, switching and reset preserve text and logo',async()=>{
+ const city=await load('data/cityCarRenderAssets.js'),suv=await load('data/suvRenderAssets.js');
+ const {getMotif,motifBounds,withoutMotifPlacement}=await load('data/graphicMotifs.js');
+ const {graphicPlacement,withGraphicPlacement,graphicPlane,graphicTransform}=await load('data/graphicPlacement.js');
+ assert.deepEqual(city.GRAPHIC_PRESETS,suv.SUV_GRAPHIC_PRESETS);
+ assert.deepEqual(city.GRAPHIC_PRESETS.slice(0,6).map(p=>p.label),Array.from({length:6},(_,i)=>'Motivo '+(i+1)));
+ assert.ok(!city.GRAPHIC_PRESETS.some(p=>/porsche/i.test(p.label)));
+ for(const p of city.GRAPHIC_PRESETS){
+   assert.equal(p.views.front,p.views.rear);
+   const asset=fs.readFileSync(path.join(__dirname,'public',p.views.front));assert.equal(asset.toString('ascii',8,12),'WEBP');
+   assert.ok(motifBounds(p).height>0);
+ }
+ for(const vehicle of ['city_car','suv']){
+   const build=vehicle==='suv'?suv.buildSuvGraphic:city.buildCityGraphic;
+   const before=build({preset:'side-2',text:'Beside',logo:{name:'symbol.png',data:'data:image/png;base64,abc'}});
+   const front=graphicPlacement(before,'front','motif',vehicle);
+   assert.equal(graphicPlane('front',front,vehicle).name,'fiancata');
+   const changed=build(withGraphicPlacement(before,'front','motif',{...front,y:front.y-100,scale:1.2,rotation:15},vehicle));
+   assert.notEqual(graphicTransform('front',front,vehicle),graphicTransform('front',changed.layout.front.motif,vehicle));
+   assert.deepEqual(changed.layout.rear.motif,before.layout.rear.motif);
+   assert.deepEqual(changed.layout.front.text,before.layout.front.text);
+   assert.deepEqual(changed.layout.front.image,before.layout.front.image);
+   assert.match(changed.notes,/Ant motivo:/);
+   const reset=build(withoutMotifPlacement(changed,'front'));assert.deepEqual(reset.layout.front.motif,front);
+   const star=build({...withoutMotifPlacement(changed),preset:'stella'});
+   assert.equal(graphicPlane('front',star.layout.front.motif,vehicle).name,'cofano');
+   assert.deepEqual(star.layout.rear.text,before.layout.rear.text);
+   assert.deepEqual(star.logo,before.logo);
+ }
+ assert.equal(getMotif('cofano-design').id,'striscia-doppia');
 });

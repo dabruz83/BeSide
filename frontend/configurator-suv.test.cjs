@@ -8,7 +8,7 @@ const load=f=>import(urlFor(f));
 test('SUV five original colors, both views, all catalog products and existing asset files',async()=>{
  const suv=await load('data/suvRenderAssets.js');
  assert.equal(suv.SUV_BASE_COLORS.length,5);
- assert.equal(suv.SUV_GRAPHIC_PRESETS.length,8);
+ assert.equal(suv.SUV_GRAPHIC_PRESETS.length,16);
  const paths=[...suv.SUV_BASE_COLORS.flatMap(c=>[c.front,c.rear]),...Object.values(suv.SUV_REFERENCE),...Object.values(suv.SUV_SHADOWS),...Object.values(suv.SUV_MASKS).flatMap(Object.values),...suv.SUV_GRAPHIC_PRESETS.flatMap(p=>Object.values(p.views))];
  for(const file of paths){const b=fs.readFileSync(path.join(__dirname,'public',file));assert.equal(b.toString('ascii',8,12),'WEBP',file);}
  for(const zone of suv.SUV_INTERACTIVE_ZONES){

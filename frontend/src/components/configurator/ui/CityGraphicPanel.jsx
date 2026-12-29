@@ -1,3 +1,4 @@
+import {withoutMotifPlacement} from '../data/graphicMotifs';
 import {useRef,useState} from 'react';
 import {DEFAULT_CITY_GRAPHIC} from '../data/cityCarRenderAssets';
 import {graphicPresetsForVehicle,buildVehicleGraphic} from '../data/vehicleRenderProfiles';
@@ -22,7 +23,7 @@ async function logoPreview(file) {
     throw Error('Immagine troppo complessa. Prova con un file più piccolo.');
   }finally{URL.revokeObjectURL(url);}
 }
-export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove,vehicle='city_car'}) {
+export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city_car'}) {
   const GRAPHIC_PRESETS=graphicPresetsForVehicle(vehicle);
   const inputRef=useRef(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draftHex,setDraftHex]=useState(DEFAULT_CITY_GRAPHIC.hex);
   const g={...DEFAULT_CITY_GRAPHIC,hex:draftHex,...selection};
@@ -35,12 +36,12 @@ export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove,
   };
   return <fieldset disabled={busy} className="min-w-0 space-y-3">
     <label className="block space-y-1 text-xs text-[#AAA]">Grafica
-      <select className={field} value={g.preset} onChange={e=>{const p=GRAPHIC_PRESETS.find(v=>v.id===e.target.value);if(p&&!p.views[view])onViewChange(p.views.front?'front':'rear');update({preset:e.target.value});}}>
+      <select className={field} value={g.preset} onChange={e=>update({preset:e.target.value,layout:withoutMotifPlacement(g).layout})}>
         <option value="">Nessun motivo</option>
         {GRAPHIC_PRESETS.map(p=><option key={p.id} value={p.id}>{p.label}{p.views.rear?'':' · vista anteriore'}</option>)}
       </select>
     </label>
-    {preset&&!preset.views[view]&&<p className="text-xs text-[#AAA]">Questa grafica è disponibile solo nella vista anteriore.</p>}
+    {preset&&<button type="button" onClick={()=>update({layout:withoutMotifPlacement(g,view).layout})} className="text-xs text-[#E0B840]">Ripristina posizione motivo</button>}
     <label className="flex items-center justify-between gap-2 text-xs text-[#AAA]">Colore motivo e scritta
       <input type="color" value={g.hex} onChange={e=>update({hex:e.target.value})} className="h-9 w-14 rounded border border-[#444] bg-[#1A1A2E]"/>
     </label>
@@ -54,7 +55,7 @@ export function CityGraphicPanel({selection,view,onViewChange,onChange,onRemove,
       <p className="mt-2 text-[10px]">PNG, JPEG o WebP. È inviata una miniatura per il preventivo, non il file di stampa.</p>
       {error&&<p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
     </div>
-    {(g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sulla scritta o sull’immagine nell’anteprima. Trascinala per spostarla e usa gli angoli dorati per ridimensionarla e la maniglia superiore per ruotarla. Puoi regolare ogni vista separatamente.</p>}
+    {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sul motivo, sulla scritta o sull’immagine nell’anteprima. Trascina per spostare; usa gli angoli dorati per ridimensionare e la maniglia superiore per ruotare. Puoi regolare ogni vista separatamente.</p>}
     {selection&&<button type="button" onClick={onRemove} className="text-xs text-[#E0B840]">Rimuovi tutte le grafiche</button>}
   </fieldset>;
 }

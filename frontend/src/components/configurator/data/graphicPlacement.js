@@ -1,9 +1,10 @@
+import {defaultMotifPlacement} from './graphicMotifs';
 // Calibrated to the two approved 9000×5500 reference photographs.
 // Each transform approximates the local tangent plane; this is not 3D mapping.
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const finite=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
 export const GRAPHIC_VIEWS=['front','rear'];
-export const GRAPHIC_ITEMS=['text','image'];
+export const GRAPHIC_ITEMS=['motif','text','image'];
 export const normalizeRotation=degrees=>((finite(degrees,0)+180)%360+360)%360-180;
 // Scanline contour of the actual front hood alpha mask, in the 9000×5500
 // reference coordinates. The diagonal boundary separates hood from fender.
@@ -32,6 +33,7 @@ export function clampPlacement(p,view='front',vehicle='city_car'){
 }
 export function graphicPlacement(g,view,item,vehicle='city_car'){
   const current=g.layout?.[view]?.[item];
+  if(item==='motif')return clampPlacement({...defaultMotifPlacement(g.preset,view,vehicle),...current},view,vehicle);
   const baseX=(vehicle==='suv'?3650:view==='front'?5650:5700)+finite(g.positionX,0);
   const baseY=(vehicle==='suv'?2450:2790)+finite(g.positionY,0);
   const both=Boolean(g.text?.trim()&&g.logo);
@@ -50,43 +52,43 @@ export function isSuvHoodPoint({x,y}){
  const [y0,l0,r0]=SUV_HOOD_ROWS[i-1],[y1,l1,r1]=SUV_HOOD_ROWS[i],t=(y-y0)/(y1-y0);
  return x>=l0+(l1-l0)*t&&x<=r0+(r1-r0)*t;
 }
-function suvPlane(view,{x,y}){
- let name='fiancata',matrix=view==='front'?[.94,-.07,.015,.98]:[.96,.07,.045,.98];
+function suvPlane(view,{x,y},item){
+ let name='fiancata',matrix=view==='front'?[.94,item==='motif'?-.10:-.07,.015,.98]:[.96,.07,.045,.98];
  if(y<1550){name='tetto';matrix=view==='front'?[.86,-.015,-.42,.27]:[.88,-.015,.37,.27];}
  else if(view==='front'&&isSuvHoodPoint({x,y})){name='cofano';matrix=[.88,.025,-.72,.35];}
  else if(view==='front'&&x<1450){name='paraurti';matrix=[.88,.025,-.025,.94];}
  else if(view==='rear'&&x<1650){name='portellone';matrix=[.86,.035,-.11,.94];}
  return {name,matrix:matrix.map(n=>n*4800/8600)};
 }
-export function graphicPlane(view,{x,y},vehicle='city_car'){
-  if(vehicle==='suv')return suvPlane(view,{x,y});
+export function graphicPlane(view,{x,y},vehicle='city_car',item){
+  if(vehicle==='suv')return suvPlane(view,{x,y},item);
   if(y<1990) return view==='front'?{name:'tetto',matrix:[.86,-.015,-.42,.27]}:{name:'tetto',matrix:[.88,-.015,.37,.27]};
   if(view==='front'&&isFrontHoodPoint({x,y}))return {name:'cofano',matrix:[.88,.025,-.72,.35]};
   if(view==='front'&&x<2700)return {name:'paraurti',matrix:[.88,.025,-.025,.94]};
   if(view==='rear'&&x<3050)return {name:'portellone',matrix:[.86,.035,-.11,.94]};
   return view==='front'?{name:'fiancata',matrix:[.94,-.103,.015,.98]}:{name:'fiancata',matrix:[.96,-.045,.045,.98]};
 }
-export function graphicTransform(view,placement,vehicle='city_car'){
-  const {matrix}=graphicPlane(view,placement,vehicle);
+export function graphicTransform(view,placement,vehicle='city_car',item){
+  const {matrix}=graphicPlane(view,placement,vehicle,item);
   return 'matrix('+[...matrix.map(n=>n*placement.scale),placement.x,placement.y].join(' ')+') rotate('+finite(placement.rotation,0)+')';
 }
 // Rotate in the local panel's own plane, not in the flattened screen plane.
-export function graphicAngle(view,placement,point,vehicle='city_car'){
-  const [a,b,c,d]=graphicPlane(view,placement,vehicle).matrix;
+export function graphicAngle(view,placement,point,vehicle='city_car',item){
+  const [a,b,c,d]=graphicPlane(view,placement,vehicle,item).matrix;
   const dx=point.x-placement.x,dy=point.y-placement.y,det=a*d-b*c;
   return Math.atan2((-b*dx+a*dy)/det,(d*dx-c*dy)/det)*180/Math.PI;
 }
-export function rotationFromDrag(view,start,from,to,vehicle='city_car'){
-  return normalizeRotation(finite(start.rotation,0)+graphicAngle(view,start,to,vehicle)-graphicAngle(view,start,from,vehicle));
+export function rotationFromDrag(view,start,from,to,vehicle='city_car',item){
+  return normalizeRotation(finite(start.rotation,0)+graphicAngle(view,start,to,vehicle,item)-graphicAngle(view,start,from,vehicle,item));
 }
-export function graphicCanvasPoint(view,p,{x,y},vehicle='city_car'){
-  const [a,b,c,d]=graphicPlane(view,p,vehicle).matrix;
+export function graphicCanvasPoint(view,p,{x,y},vehicle='city_car',item){
+  const [a,b,c,d]=graphicPlane(view,p,vehicle,item).matrix;
   const r=finite(p.rotation,0)*Math.PI/180,rx=x*Math.cos(r)-y*Math.sin(r),ry=x*Math.sin(r)+y*Math.cos(r);
   return {x:p.x+p.scale*(a*rx+c*ry),y:p.y+p.scale*(b*rx+d*ry)};
 }
-export function graphicRotationHandle(view,p,bounds,vehicle='city_car'){
-  const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y},vehicle);
-  const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y},vehicle);
+export function graphicRotationHandle(view,p,bounds,vehicle='city_car',item){
+  const top=graphicCanvasPoint(view,p,{x:0,y:bounds.y},vehicle,item);
+  const right=graphicCanvasPoint(view,p,{x:1,y:bounds.y},vehicle,item);
   const dx=right.x-top.x,dy=right.y-top.y,n=Math.hypot(dx,dy)||1;
   const gap=vehicle==='suv'?168:300;
   return {top,handle:{x:top.x+gap*dy/n,y:top.y-gap*dx/n}};
