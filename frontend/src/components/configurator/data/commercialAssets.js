@@ -33,7 +33,12 @@ export function commercialFinalAssets(id,baseColor,selections={}) {
 export function commercialOverlays(id,view,selections={}) {
   const selection=selections.full_wrap;
   if (!isCommercial(id) || !selection || selection.assetColor || !/^#[0-9a-f]{6}$/i.test(selection.hex||'')) return [];
-  return [{mask:commercialMask(id,view),source:commercialImage(id,view),hex:selection.hex,zone:'full_wrap',finish:selection.surfaceFinish||selection.finish,material:getFilmMaterial(selection,view)}];
+  const material=getFilmMaterial(selection,view);
+  if(material.texture){
+    const t=material.texture;
+    material.texture={...t,size:t.size*(2048/8600)*(t.kind==='metallic'?.45:1),...(t.height?{height:t.height*2048/8600}:{}),opacity:t.kind==='metallic'?.32:t.opacity};
+  }
+  return [{mask:commercialMask(id,view),source:commercialImage(id,view),hex:selection.hex,zone:'full_wrap',finish:selection.surfaceFinish||selection.finish,material}];
 }
 // Keep some diffuse highlight/shadow even with extremely dark swatches.
 export function commercialColorMatrix(hex) {
