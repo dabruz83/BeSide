@@ -49,7 +49,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
               {vehicle.badge}
             </span>
             <div className="row-span-2 md:mb-2 flex h-[clamp(56px,8.5dvh,76px)] items-center justify-center rounded-lg bg-[#0D0D1A]/35 md:h-32 lg:h-36 md:shrink-0">
-              <img src={vehicle.id === "city_car" ? "/assets/vehicles/city-car/base/colors/Hatchback bianco.png" : vehicle.home} alt={vehicle.name} className={`w-full h-full object-contain ${["city_car","station_wagon","van"].includes(vehicle.id) ? "-scale-x-100" : ""}`} />
+              <img src={vehicle.id === "city_car" ? "/assets/vehicles/city-car/base/colors/Hatchback bianco.png" : vehicle.home} alt={vehicle.name} className={`w-full h-full object-contain ${["minibus","city_car","station_wagon","van"].includes(vehicle.id) ? "-scale-x-100" : ""}`} />
             </div>
             <div className={`font-semibold md:min-h-[2.5rem] md:flex md:items-end ${isSelected ? 'text-white' : 'text-[#AAA]'}`}>{vehicle.id === 'van' ? 'Veicoli commerciali' : vehicle.name}</div>
             <div className="text-xs text-[#999] md:min-h-[2rem]">{vehicle.description}</div>
@@ -63,7 +63,7 @@ export const Step0_Vehicle = ({ selectedVehicle, onSelect }) => {
       <div className="grid gap-2 md:grid-cols-3">
         {COMMERCIAL_IDS.map(id=>{ const item=VEHICLE_CATEGORIES.find(v=>v.id===id); return <button key={id} type="button" onClick={()=>onSelect(id)} aria-pressed={selectedVehicle===id}
           className={`grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 rounded-xl border p-2 text-left transition hover:border-[#E0B840] ${selectedVehicle===id?'border-[#E0B840]':'border-[#2A2A3E]'}`}>
-          <img src={item.home} alt={item.label} className="row-span-2 h-[70px] w-full rounded-lg bg-white object-contain" />
+          <img src={item.home} alt={item.label} className="row-span-2 h-[70px] w-full rounded-lg bg-white object-contain -scale-x-100" />
           <span className="font-semibold text-white">{item.label}</span><p className="text-xs text-[#AAA]">{item.description}</p>
         </button>; })}
       </div>
