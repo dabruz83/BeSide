@@ -41,9 +41,9 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const before=<VehiclePreview vehicleType={vehicle} view={view} assets={assets}/>;
   const choose=color=>onSelect('full_wrap',{...color,assetColor:null});
   const variants=FILM_CATALOG_3M.filter(c=>c.series===series&&(finish==='all'||c.finish===finish||c.surfaceFinish===finish)&&(`${c.label} ${c.code}`).toLowerCase().includes(search.trim().toLowerCase()));
-  return <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+  return <div className="wrap-layout grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
     <section className="min-w-0 overflow-hidden rounded-xl border border-[#D9D9D9] bg-white sticky top-0 z-10 self-start">
-      <div ref={navigation.viewport} className="relative aspect-[16/10] overflow-hidden" style={{touchAction:compare?'auto':'none',userSelect:'none',WebkitTouchCallout:'none'}} {...(!compare?navigation.handlers:{})}>{compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
+      <div ref={navigation.viewport} className="wrap-preview-image relative w-full min-w-0 aspect-[4/3] lg:aspect-[16/10] overflow-hidden" style={{touchAction:compare?'auto':'none',userSelect:'none',WebkitTouchCallout:'none'}} {...(!compare?navigation.handlers:{})}>{compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
       <div className="grid grid-cols-4 gap-1 border-t p-2 text-xs text-[#333]">
         {['front','rear'].map(v=><button type="button" key={v} onClick={()=>{setSelected(null);onViewChange(v);}} className={`rounded-lg px-3 py-2 ${view===v?'bg-[#E0B840]':'bg-[#F3F3F3]'}`}>{v==='front'?'Anteriore':'Posteriore'}</button>)}
         <button type="button" disabled={!wrap&&!graphic} onClick={()=>setCompare(v=>!v)} className="rounded-lg border px-1 py-2">{compare?'Chiudi confronto':'Prima / Dopo'}</button>
