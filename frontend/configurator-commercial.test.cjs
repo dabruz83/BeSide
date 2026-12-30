@@ -131,3 +131,24 @@ test('all commercial base swatches select original front/rear assets without a p
    }
  }
 });
+
+test('Geometrica keeps adjacent colors across each rear seam and follows the shared transform',async()=>{
+ const {COMMERCIAL_GRAPHIC_PROFILES,commercialPlacement,edgeColor,sideSeamX}=await load('data/commercialGraphicProfiles.js');
+ const {geoColorAt}=await load('data/commercialGeo.js');
+ assert.equal(geoColorAt(150,160),'p');
+ assert.equal(geoColorAt(150,240),'q');
+ assert.equal(geoColorAt(350,100),null);
+ for(const [vehicle,profile] of Object.entries(COMMERCIAL_GRAPHIC_PROFILES)){
+   const pos=commercialPlacement(vehicle,{},'rear','motif');
+   const runs=[];
+   for(let y=0;y<977;y++){
+     const color=edgeColor('geo',pos,y+.5,profile);
+     if(color!==runs.at(-1))runs.push(color);
+   }
+   assert.deepEqual(runs,[null,'p','q',null],vehicle);
+   const [cx,cy,angle]=profile.rear.motif;
+   const moved={x:sideSeamX(profile.rear.seam,500)-cx+7.5,y:500-cy-20,rotation:90-angle,scale:.5};
+   assert.equal(edgeColor('geo',moved,500,profile),'q');
+   assert.equal(edgeColor('geo',{...moved,flipX:true},500,profile),'p');
+ }
+});

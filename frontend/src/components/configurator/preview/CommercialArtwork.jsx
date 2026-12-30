@@ -1,3 +1,4 @@
+import {CommercialGeo} from './CommercialGeo';
 import {useState,useRef,useId} from 'react';
 import {commercialMask} from '../data/commercialAssets';
 import {COMMERCIAL_GRAPHIC_PROFILES,commercialPlacement,seamClips,edgeColor} from '../data/commercialGraphicProfiles';
@@ -32,7 +33,7 @@ export function CommercialArtwork({vehicle,graphic:g,view,editable=false,selecte
     {g.layout==='diagonal'&&<><path d="M0 0H85L240 400H0Z" fill={p}/><path d="M85 0H100L255 400H240Z" fill={q}/></>}
     {g.layout==='lower'&&<><path d="M0 245H400V400H0Z" fill={p}/><path d="M0 235H400V245H0Z" fill={q}/></>}
     {g.layout==='wave'&&<><path d="M0 100Q150 330 400 180V400H0Z" fill={p}/><path d="M0 100Q150 330 400 180" stroke={q} strokeWidth="12" fill="none"/></>}
-    {g.layout==='geo'&&<><path d="M0 0H130L0 280Z" fill={p}/><path d="M0 280L130 400H0Z" fill={q}/></>}
+    {g.layout==='geo'&&<CommercialGeo primary={p} secondary={q}/>}
     {g.layout==='half'&&<><path d="M0 0H100L180 400H0Z" fill={p}/><path d="M100 0H110L190 400H180Z" fill={q}/></>}
     </g></g></g>
     {rear&&rearMode(g)==='auto'&&<g clipPath={`url(#${id}-tail)`} opacity=".92"><RearContinuation layout={g.layout} pos={posFor('motif')} p={p} q={q} profile={profile}/></g>}
@@ -40,7 +41,7 @@ export function CommercialArtwork({vehicle,graphic:g,view,editable=false,selecte
     {rear&&rearMode(g)==='manual'&&g.rearLayout!=='continuation'&&(g.rearLayout||g.layout)!=='minimal'&&<g clipPath={`url(#${id}-tail)`}><g transform={transform('rearMotif',tx,ty,ta)}><g transform="translate(-200 -200)" opacity=".92">    {(g.rearLayout||g.layout)==='diagonal'&&<><path d="M0 0H85L240 400H0Z" fill={p}/><path d="M85 0H100L255 400H240Z" fill={q}/></>}
     {(g.rearLayout||g.layout)==='lower'&&<><path d="M0 245H400V400H0Z" fill={p}/><path d="M0 235H400V245H0Z" fill={q}/></>}
     {(g.rearLayout||g.layout)==='wave'&&<><path d="M0 100Q150 330 400 180V400H0Z" fill={p}/><path d="M0 100Q150 330 400 180" stroke={q} strokeWidth="12" fill="none"/></>}
-    {(g.rearLayout||g.layout)==='geo'&&<><path d="M0 0H130L0 280Z" fill={p}/><path d="M0 280L130 400H0Z" fill={q}/></>}
+    {(g.rearLayout||g.layout)==='geo'&&<CommercialGeo primary={p} secondary={q}/>}
     {(g.rearLayout||g.layout)==='half'&&<><path d="M0 0H100L180 400H0Z" fill={p}/><path d="M100 0H110L190 400H180Z" fill={q}/></>}
 </g></g></g>}
     {/^data:image\/png;base64,/.test(g.logo||'')&&<g transform={transform('logo',lx,ly,la)}><image href={g.logo} x="-90" y="-35" width="180" height="70" preserveAspectRatio="xMidYMid meet"/></g>}

@@ -1,3 +1,4 @@
+import {geoColorAt} from './commercialGeo';
 // Coordinates are calibrated against the approved transparent 2048×1251 assets,
 // in the editor's 1600×977 coordinate space. Full-wrap masks remain separate.
 const compact = {
@@ -50,7 +51,7 @@ export function edgeColor(layout,pos,y,profile){
   if(x<0||x>400||v<0||v>400)return null;
   if(layout==='diagonal'||layout==='half'){const b=layout==='diagonal'?85+155*v/400:100+80*v/400,w=layout==='diagonal'?15:10;return x<=b?'p':x<=b+w?'q':null;}
   if(layout==='lower')return v>=245?'p':v>=235?'q':null;
-  if(layout==='geo')return v<=280&&x<=130*(1-v/280)?'p':v>=280&&x<=130*(v-280)/120?'q':null;
+  if(layout==='geo')return geoColorAt(x,v);
   if(layout==='wave'){const t=(-300+Math.sqrt(90000+400*x))/200,b=100+460*t-380*t*t;return Math.abs(v-b)<=6?'q':v>b?'p':null;}
   return null;
 }
