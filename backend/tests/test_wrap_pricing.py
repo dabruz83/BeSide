@@ -131,6 +131,25 @@ class TestRoutes(unittest.TestCase):
             self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"graphics_logo":invalid}).status_code,422)
         self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"lines":[line()]}).status_code,422)
 
+    def test_commercial_artwork_is_saved_for_correct_company(self):
+        def chunk(tag,data):
+            return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+        raw=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"\x00\xff\x00\x00\xff"))+chunk(b"IEND",b"")
+        logo="data:image/png;base64,"+base64.b64encode(raw).decode()
+        config='{"layout":"wave","placements":{"rear":{"motif":{"x":12,"y":23,"scale":2,"rotation":5}}}}'
+        for vehicle in ("commercial_compact","commercial_large","commercial_flatbed"):
+            data={"vehicle":vehicle,"lines":[line(service="graphics",manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"quote"},"graphics_logo":logo,"graphics_configuration":config}
+            r=self.client.post("/api/wrap-pricing/requests",json=data)
+            self.assertEqual(r.status_code,201,r.text)
+            rid=r.json()["request_id"]
+            record=next(item for item in self.client.get("/api/wrap-pricing/requests").json() if item["request_id"]==rid)
+            self.assertEqual(record["graphics_configuration"],config)
+            self.assertNotIn("graphics_logo",record)
+            url=f"/api/wrap-pricing/requests/{rid}/graphics-logo"
+            self.assertEqual(self.client.get(url).content,raw)
+            self.assertEqual(self.client.get(url,headers={"company":"B"}).status_code,404)
+            self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"graphics_configuration":"[]"}).status_code,422)
+
     def test_request_stale_price_and_tenant_isolation(self):
         data={"vehicle":"commercial_large","lines":[line(manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"fixed","min_cents":1}}
         self.assertEqual(self.client.post("/api/wrap-pricing/requests",json=data).status_code,409)

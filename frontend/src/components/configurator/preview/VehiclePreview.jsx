@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { FilmSurface } from './FilmSurface';
 import { CityCarGraphics } from './CityCarGraphics';
+import {CommercialArtwork} from './CommercialArtwork';
 import {SUV_CANVAS,SUV_VIEW_BOX,SUV_SHADOWS,suvGlassTintTransfer} from '../data/suvRenderAssets';
 import { isCommercial, COMMERCIAL_CANVAS, commercialColorMatrix } from '../data/commercialAssets';
 import { CITY_CAR_CANVAS, CITY_CAR_VIEW_BOX, CITY_CAR_LUMA_MATRIX, colorTransferForLayer, glassTintTransfer } from '../data/cityCarRenderAssets';
@@ -23,6 +24,7 @@ export const VehiclePreview = ({
   assets = null,
   overlays = [],
   editGraphics = false,
+  commercialGraphic = null,
   onGraphicChange,
   selectedGraphicItem,
   onSelectGraphicItem,
@@ -160,6 +162,7 @@ export const VehiclePreview = ({
           })}
           </g>
         </svg>
+        {commercial&&commercialGraphic&&<CommercialArtwork vehicle={vehicleType} graphic={commercialGraphic} view={view}/>}
       </div>
     );
   }

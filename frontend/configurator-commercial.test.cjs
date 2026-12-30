@@ -66,3 +66,43 @@ test('city zones priced individually including tint; no surcharge or cross-tenan
  assert.equal(m.calculateManualPrice(state,{entries:[...rows,rows[0]]}).mode,'quote');
  assert.equal(m.formatEstimate({mode:'quote'}),'Su preventivo');
 });
+test('commercial layouts have calibrated profiles for every view and separate cab/bed masks',async()=>{
+ const {COMMERCIAL_GRAPHIC_PROFILES:p,commercialPlacement,seamClips,edgeColor,sideSeamX}=await load('data/commercialGraphicProfiles.js');
+ const m=await load('data/commercialAssets.js');
+ assert.deepEqual(Object.keys(p),m.COMMERCIAL_IDS);
+ assert.deepEqual(p.commercial_compact.rear.motif,[930,340,8]);
+ assert.equal(commercialPlacement('commercial_compact',{},'front','motif').scale,1.65);
+ for(const id of m.COMMERCIAL_IDS){
+  const profile=p[id];for(const v of ['front','rear'])for(const key of ['motif','logo','company','activity','contacts'])assert.ok(profile[v][key].every(Number.isFinite));
+  assert.ok(seamClips(profile.rear.seam).side.includes('1600'));
+  assert.ok(sideSeamX(profile.rear.seam,500)>0);
+  const pos=commercialPlacement(id,{},'rear','motif');
+  assert.ok(Array.from({length:977},(_,y)=>edgeColor('lower',pos,y,profile)).includes('p'));
+  assert.equal(edgeColor('minimal',pos,500,profile),null);
+  assert.equal(commercialPlacement(id,{rearLayout:'continuation'},'rear','rearMotif').scale,1);
+ }
+ assert.equal(p.commercial_flatbed.front.bed.length,1);
+ assert.equal(p.commercial_flatbed.rear.bed.length,2);
+ assert.equal(p.commercial_large.front.bed,undefined);
+ assert.ok(m.commercialMask('commercial_flatbed','rear').includes('mask-carrozzeria'));
+});
+test('shared gesture handles translation, pinch, shortest rotation and finger transitions',async()=>{
+ const {artworkGestureFrame:f,artworkGesturePosition:move}=await load('utils/artworkGesture.js');
+ const start={x:100,y:50,scale:1,rotation:0,flipX:true};
+ assert.deepEqual(move(start,f([{x:0,y:0}]),f([{x:20,y:30}])),{...start,x:120,y:80});
+ const from=f([{x:0,y:0},{x:10,y:0}]),to=f([{x:5,y:-5},{x:5,y:15}]);
+ const next=move(start,from,to);
+ assert.deepEqual(next,{...start,x:100,y:55,scale:2,rotation:90});
+ assert.deepEqual(move(next,f([{x:5,y:15}]),f([{x:5,y:15}])),next);
+ const a={mid:{x:0,y:0},dist:10,angle:179*Math.PI/180,two:true},b={...a,angle:-179*Math.PI/180};
+ assert.ok(Math.abs(move(start,a,b).rotation-2)<1e-10);
+});
+test('commercial quote retains all artwork data without duplicating logo bytes',async()=>{
+ const {commercialQuoteArtwork:q}=await load('utils/commercialQuote.js');
+ const g={layout:'wave',rearMode:'manual',company:'Demo',phone:'123',placements:{rear:{motif:{x:1,y:2,scale:2,rotation:10}}},logo:'data:image/png;base64,abc'};
+ const data=q(g);
+ assert.match(data.graphics_notes,/Demo/);
+ assert.equal(data.graphics_logo,g.logo);
+ assert.deepEqual(JSON.parse(data.graphics_configuration),Object.fromEntries(Object.entries(g).filter(([k])=>k!=='logo')));
+ assert.equal(q(null).graphics_configuration,'');
+});

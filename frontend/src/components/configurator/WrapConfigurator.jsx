@@ -24,6 +24,7 @@ import { Personalize } from './steps/Personalize';
 import { CommercialPersonalize } from './steps/CommercialPersonalize';
 import { PriceSelectionPanel } from './ui/PriceSelectionPanel';
 import { isCommercial, commercialBaseAssets, commercialFinalAssets, commercialOverlays } from './data/commercialAssets';
+import {commercialQuoteArtwork} from './utils/commercialQuote';
 import { calculateManualPrice, formatEstimate, requestLines, VEHICLE_PRICE_IDS } from './utils/manualPricing';
 import { Step4_Tinting } from './steps/Step4_Tinting';
 import { Step5_Booking } from './steps/Step5_Booking';
@@ -100,13 +101,13 @@ export const WrapConfigurator = ({ publicToken = null }) => {
     try {
       const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
         base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
-        graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:supportsIndependentWrap(state.vehicle)?state.zoneSelections.graphics?.logo?.data||'':'',consent:true};
+        ...(commercial?commercialQuoteArtwork(state.zoneSelections.graphics):{graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:supportsIndependentWrap(state.vehicle)?state.zoneSelections.graphics?.logo?.data||'':''}),consent:true};
       const {data:checked}=await axios.post(pricingUrl+'/estimate',{vehicle:payload.vehicle,lines});
       if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
         const {data}=await axios.get(pricingUrl);setPriceList(data);
         toast.info('Il listino è cambiato. Controlla il nuovo totale prima di proseguire.');return;
       }
-      if(publicToken || checked.mode!=='fixed' || (supportsIndependentWrap(state.vehicle)&&state.zoneSelections.graphics)){
+      if(publicToken || checked.mode!=='fixed' || ((commercial||supportsIndependentWrap(state.vehicle))&&state.zoneSelections.graphics)){
         await axios.post(pricingUrl+'/requests',{...payload,expected_estimate:{mode:checked.mode,min_cents:checked.min_cents,max_cents:checked.max_cents}});
         if(publicToken)setSubmitted(true);
         toast.success(publicToken?'Richiesta ricevuta dall’installatore. Nessun pagamento effettuato.':'Richiesta salvata nel listino aziendale. Nessun preventivo vincolante o pagamento è stato inviato.');
@@ -291,6 +292,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
                       selectedZones={state.zones}
                       assets={commercial && state.step>1 ? commercialFinalAssets(state.vehicle,state.baseColor?.id,state.zoneSelections) : previewAssets}
                       overlays={commercial && state.step>1 ? commercialOverlays(state.vehicle,previewView,state.zoneSelections) : supportsIndependentWrap(state.vehicle) && state.step > 1 ? [...getVehicleWrapOverlays(state.vehicle,state.zoneSelections,previewView), ...getVehicleGlassOverlays(state.vehicle,state.tinting,previewView)] : []}
+                      commercialGraphic={commercial&&state.step>1?state.zoneSelections.graphics:null}
                       onZoneClick={state.step === 3 ? actions.toggleZone : undefined}
                       interactive={state.step === 3}
                     />

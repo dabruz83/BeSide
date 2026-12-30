@@ -68,11 +68,11 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
       {error&&<p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
     </div>
     {active&&<div className="space-y-2 rounded-lg border border-[#333344] p-2.5">
-      <div className="flex items-center justify-between gap-2 text-xs text-[#AAA]">
+      <div className="hidden lg:flex items-center justify-between gap-2 text-xs text-[#AAA]">
         <span>Inclinazione</span>
         {items.length>1?<select aria-label="Elemento da trasformare" value={active.id} onChange={e=>onSelectItem?.(e.target.value)} className="min-w-0 rounded border border-[#444] bg-[#1A1A2E] px-2 py-1.5 text-white">{items.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select>:<span>{active.label}</span>}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="hidden lg:flex items-center gap-2">
         <button type="button" className={nudge} aria-label="Ruota a sinistra di un grado" onClick={()=>rotate(angle-1)}>−1°</button>
         <output aria-label="Angolo della grafica" className="flex-1 text-center text-sm font-semibold tabular-nums text-[#E0B840]">{angle}°</output>
         <button type="button" className={nudge} aria-label="Ruota a destra di un grado" onClick={()=>rotate(angle+1)}>+1°</button>
@@ -83,7 +83,7 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
         <button type="button" className={nudge+' px-2 '+(position.flipY?'!border-[#E0B840] !text-[#E0B840]':'')} aria-pressed={!!position.flipY} onClick={()=>flip('flipY')}>↕ Specchia vert.</button>
       </div>
     </div>}
-    {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca o clicca sul motivo, sulla scritta o sull’immagine nell’anteprima. Trascina per spostare; usa gli angoli dorati per ridimensionare e trascina la maniglia dorata di rotazione a sinistra o a destra per inclinare, oppure usa i pulsanti ±1°. Puoi regolare ogni vista separatamente.</p>}
+    {(preset||g.text||g.logo)&&<p className="text-xs leading-relaxed text-[#AAA]">Tocca per selezionare e trascina con un dito; usa due dita per ingrandire e ruotare. Su desktop usa il mouse e i punti oro. Puoi regolare ogni vista separatamente.</p>}
     {selection&&<button type="button" onClick={onRemove} className="text-xs text-[#E0B840]">Rimuovi tutte le grafiche</button>}
   </fieldset>;
 }

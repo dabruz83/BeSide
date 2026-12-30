@@ -74,6 +74,7 @@ class QuoteRequest(EstimateInput):
     booking_time: str = Field(default="", max_length=40)
     graphics_notes: str = Field(default="", max_length=500)
     graphics_logo: str = Field(default="", max_length=160000)
+    graphics_configuration: str = Field(default="", max_length=8192)
     consent: bool
     expected_estimate: EstimateTotal
 
@@ -109,10 +110,20 @@ def decode_graphics_logo(data: str):
     raise HTTPException(422,"Logo PNG non valido")
 
 def validate_graphics_logo(data: QuoteRequest):
+    graphics = any(line.service=="graphics" for line in data.lines)
     if data.graphics_logo:
-        if data.vehicle not in {"city","suv","wagon","minivan"} or not any(line.service=="graphics" for line in data.lines):
-            raise HTTPException(422,"Il logo richiede una lavorazione grafica City Car, SUV, Station Wagon o Pulmino")
+        if not graphics:
+            raise HTTPException(422,"Il logo richiede una lavorazione grafica")
         decode_graphics_logo(data.graphics_logo)
+    if data.graphics_configuration:
+        if not graphics or not data.vehicle.startswith("commercial_"):
+            raise HTTPException(422,"Configurazione grafica non valida")
+        try:
+            config = json.loads(data.graphics_configuration)
+            if not isinstance(config, dict):
+                raise ValueError()
+        except (ValueError, RecursionError):
+            raise HTTPException(422,"Configurazione grafica non valida")
 
 def estimate_prices(data: EstimateInput, entries: list[dict]):
     if len({line.service for line in data.lines}) != len(data.lines):

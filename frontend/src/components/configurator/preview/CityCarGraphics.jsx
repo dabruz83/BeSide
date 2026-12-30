@@ -1,3 +1,4 @@
+import {useArtworkTouch} from '../hooks/useArtworkTouch';
 import {motifBounds} from '../data/graphicMotifs';
 import {useRef,useState,useLayoutEffect} from 'react';
 import {colorMatrixForHex} from '../data/cityCarRenderAssets';
@@ -43,7 +44,7 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     return screenToGraphicPoint(e.clientX,e.clientY,svg.getBoundingClientRect(),svg.viewBox.baseVal);
   };
   const begin=(e,item,mode)=>{
-    if(!editable||drag.current||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(!editable||drag.current||e.pointerType==='touch'||(e.pointerType==='mouse'&&e.button!==0))return;
     e.stopPropagation();e.preventDefault();
     const start=placement(item),p=getPoint(e);
     setSelected(item);
@@ -64,6 +65,10 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     drag.current=null;setDraft(null);
     if(commit&&d.view===view&&(d.item!=='motif'||d.preset===g.preset))onGraphicChange?.(withGraphicPlacement(g,view,d.item,d.position,vehicle));
   };
+  const touch=useArtworkTouch({enabled:editable,scope:vehicle+':'+view+':'+g.preset,
+    placement,clamp:p=>clampPlacement(p,view,vehicle),select:setSelected,
+    onDraft:d=>setDraft(d?{item:d.key,view,preset:g.preset,position:d.pos}:null),
+    onCommit:(item,pos)=>onGraphicChange?.(withGraphicPlacement(g,view,item,pos,vehicle))});
   const keyboard=(e,item)=>{
     const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
     if(!delta)return;
@@ -73,12 +78,13 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
   };
   const pointerHandlers=(item,mode)=>({onPointerDown:e=>begin(e,item,mode),onPointerMove:move,onPointerUp:e=>end(e,true),
     onPointerCancel:e=>end(e,false),onLostPointerCapture:e=>end(e,false),onDoubleClick:e=>e.stopPropagation(),onContextMenu:blockNative,onDragStart:blockNative});
-  return <g ref={root} style={editable?interactionStyle:undefined} onContextMenu={editable?blockNative:undefined} onDragStart={editable?blockNative:undefined}>
+  return <g ref={root} style={editable?interactionStyle:undefined} onContextMenu={editable?blockNative:undefined} onDragStart={editable?blockNative:undefined} {...touch}>
     <defs>
       <mask id={id+'-body'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}><image href={mask} {...frame}/></mask>
       {motif&&<mask id={id+'-motif'} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height} style={{maskType:'alpha'}}>{motifPreset?<g transform={graphicContentTransform(view,placement('motif'),vehicle,'motif',view==='rear'&&motifPreset.mirror)}><image href={motif} {...bounds('motif')} preserveAspectRatio="none"/></g>:<image href={motif} {...frame}/>}</mask>}
       {motif&&<filter id={id+'-color'} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={colorMatrixForHex(color)}/></filter>}
     </defs>
+    {editable&&<rect x="0" y="0" width={width} height={height} fill="transparent" pointerEvents="all"/>}
     <g mask={`url(#${id}-body)`} pointerEvents="none">
       {motif&&<image href={source} {...frame} mask={`url(#${id}-motif)`} filter={`url(#${id}-color)`}/>}
       {items.filter(item=>item!=='motif').map(item=><g key={item} transform={graphicContentTransform(view,placement(item),vehicle,item)}>
@@ -89,17 +95,17 @@ export function CityCarGraphics({layer,id,view,width,height,editable=false,onGra
     {editable&&[...items.filter(item=>item==='motif'),...items.filter(item=>item!=='motif'&&item!==active),...items.filter(item=>item!=='motif'&&item===active)].map(item=>{
       const b=bounds(item),chosen=item===active,p=placement(item);
       const rotation=graphicRotationHandle(view,p,b,vehicle,item,handleGap);
-      return <g key={'handle-'+item}>
+      return <g key={'handle-'+item} data-art-key={item}>
         <g transform={graphicTransform(view,p,vehicle,item)}>
         <rect {...b} rx="24" fill="transparent" stroke={chosen?'#E0B840':'transparent'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
           tabIndex={0} role="button" aria-label={item==='motif'?'Sposta motivo':item==='text'?'Sposta scritta':'Sposta immagine'} onFocus={()=>setSelected(item)} onKeyDown={e=>keyboard(e,item)}
           style={{cursor:'move',...interactionStyle,pointerEvents:'all'}} {...pointerHandlers(item,'move')}/>
-        {chosen&&[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=><g key={sx+','+sy} transform={`translate(${b.x+(sx>0?b.width:0)} ${b.y+(sy>0?b.height:0)})`}>
+        {chosen&&[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=><g className="hidden lg:block" key={sx+','+sy} transform={`translate(${b.x+(sx>0?b.width:0)} ${b.y+(sy>0?b.height:0)})`}>
           <circle r="75" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
           <circle r="85" fill="transparent" stroke="transparent" strokeWidth="25" vectorEffect="non-scaling-stroke" style={{cursor:'nwse-resize',...interactionStyle,pointerEvents:'all'}} {...pointerHandlers(item,'resize')}/>
         </g>)}
         </g>
-        {chosen&&<g>
+        {chosen&&<g className="hidden lg:block">
           <line x1={rotation.top.x} y1={rotation.top.y} x2={rotation.handle.x} y2={rotation.handle.y} stroke="#E0B840" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
           <g transform={`translate(${rotation.handle.x} ${rotation.handle.y}) scale(${handleScale})`}>
             <circle r="100" fill="#E0B840" stroke="#151515" strokeWidth="1" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
