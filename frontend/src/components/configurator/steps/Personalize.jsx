@@ -1,3 +1,5 @@
+import {FullscreenEditor} from '../preview/FullscreenEditor';
+import {graphicPlacement,withGraphicPlacement} from '../data/graphicPlacement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
@@ -212,13 +214,31 @@ export const Personalize = ({
   const beforePreview = (
     <VehiclePreview vehicleType={vehicle} view={view} assets={assets} />
   );
-  const afterPreview = (
+  const graphic=zoneSelections.graphics;
+  const saveGraphic=g=>{
+    const next=buildVehicleGraphic(vehicle,g);
+    if(next)onColorChange('graphics',next);
+  };
+  const editSelected=axis=>{
+    if(!graphic||!selectedGraphicItem)return;
+    const item=selectedGraphicItem;
+    if(!axis){
+      const positions={...graphic.layout?.[view]};
+      delete positions[item];
+      saveGraphic({...graphic,layout:{...graphic.layout,[view]:positions}});
+      return;
+    }
+    const position=graphicPlacement(graphic,view,item,vehicle);
+    saveGraphic(withGraphicPlacement(graphic,view,item,{...position,[axis]:!position[axis]},vehicle));
+  };
+  const preview=(editable,fullscreen=false)=>(
     <VehiclePreview vehicleType={vehicle} view={view} assets={assets} overlays={overlays}
-      editGraphics={cityCar&&currentZone==='graphics'&&!compare&&!uploadedPhoto}
+      editGraphics={editable} fullscreen={fullscreen}
       selectedGraphicItem={selectedGraphicItem} onSelectGraphicItem={setSelectedGraphicItem}
-      onGraphicChange={g=>{const next=buildVehicleGraphic(vehicle,g);if(next)onColorChange('graphics',next);}} />
+      onGraphicChange={saveGraphic} />
   );
 
+  const afterPreview=preview(cityCar&&currentZone==='graphics'&&!compare&&!uploadedPhoto);
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -263,6 +283,10 @@ export const Personalize = ({
           </button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-1 px-4 pb-2 pt-0.5">
+          {!uploadedPhoto && <FullscreenEditor view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
+            selected={graphic&&selectedGraphicItem} onFlip={editSelected} onReset={()=>editSelected()}>
+            {editable=>preview(editable,true)}
+          </FullscreenEditor>}
           {!uploadedPhoto && !compare && <button type="button" onClick={navigation.toggleZoom} className={`px-2 py-1 text-xs ${PREVIEW_TOOL_BUTTON}`}>{zoom>1 ? "Ripristina zoom" : "Zoom 2×"}</button>}
           <span className="hidden landscape:inline text-xs font-semibold text-[#282522]">{price}</span>
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />

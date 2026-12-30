@@ -106,3 +106,28 @@ test('commercial quote retains all artwork data without duplicating logo bytes',
  assert.deepEqual(JSON.parse(data.graphics_configuration),Object.fromEntries(Object.entries(g).filter(([k])=>k!=='logo')));
  assert.equal(q(null).graphics_configuration,'');
 });
+
+test('all commercial base swatches select original front/rear assets without a paid service',async()=>{
+ const {COMMERCIAL_IDS,COMMERCIAL_COLORS,commercialFinalAssets,commercialOverlays}=await load('data/commercialAssets.js');
+ const {selectedServices}=await load('utils/manualPricing.js');
+ const {outputFiles}=require('esbuild').buildSync({
+   entryPoints:[path.join(root,'steps/Step1_BaseColor.jsx')],bundle:true,write:false,
+   platform:'node',format:'cjs',packages:'external',jsx:'automatic',
+ });
+ const component={exports:{}};
+ require('node:vm').runInNewContext(outputFiles[0].text,{module:component,require});
+ const {createElement}=require('react');
+ const {renderToStaticMarkup}=require('react-dom/server');
+ for(const vehicle of COMMERCIAL_IDS){
+   const html=renderToStaticMarkup(createElement(component.exports.Step1_BaseColor,{vehicle}));
+   assert.equal((html.match(/<button/g)||[]).length,5);
+   for(const baseColor of COMMERCIAL_COLORS){
+     assert.ok(html.includes(baseColor.label));
+     assert.deepEqual(selectedServices({vehicle,baseColor,zoneSelections:{}}),[]);
+     for(const view of ['front','rear']){
+       assert.ok(commercialFinalAssets(vehicle,baseColor.id)[view].endsWith('/'+view+'/'+baseColor.id+'.webp'));
+       assert.deepEqual(commercialOverlays(vehicle,view,{}),[]);
+     }
+   }
+ }
+});

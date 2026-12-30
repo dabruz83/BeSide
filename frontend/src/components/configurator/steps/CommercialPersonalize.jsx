@@ -1,3 +1,4 @@
+import {FullscreenEditor} from '../preview/FullscreenEditor';
 import {useState} from 'react';
 import {commercialFinalAssets, commercialOverlays} from '../data/commercialAssets';
 import {FILM_CATALOG_3M,CATALOG_SERIES,CATALOG_FINISHES} from '../data/filmCatalog3M';
@@ -37,17 +38,33 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10000000){setUploadError('Usa PNG, JPEG o WebP fino a 10 MB.');return;}
     try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const ratio=Math.min(1,384/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const logo=canvas.toDataURL('image/png');if(logo.length>160000)throw Error('size');changeGraphic({logo});setUploadError('');}catch{setUploadError('Logo non leggibile o troppo complesso.');}
   };
-  const after=<div className="absolute inset-0" style={{transform:compare?undefined:`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`}}><VehiclePreview vehicleType={vehicle} view={view} assets={finalAssets} overlays={overlays}/>{<CommercialArtwork vehicle={vehicle} graphic={graphic} view={view} editable={!compare&&panel!=='wrap'} selected={selected} setSelected={setSelected} onChange={changeGraphic}/>}</div>;
+  const resetSelected=()=>{
+    if(!selected)return;
+    const positions={...graphic?.placements?.[view]};
+    delete positions[selected];
+    changeGraphic({placements:{...graphic?.placements,[view]:positions}});
+  };
+  const changeView=v=>{setSelected(null);onViewChange(v);};
+  const preview=editable=><>
+    <VehiclePreview vehicleType={vehicle} view={view} assets={finalAssets} overlays={overlays}/>
+    <CommercialArtwork vehicle={vehicle} graphic={graphic} view={view} editable={editable}
+      selected={selected} setSelected={setSelected} onChange={changeGraphic}/>
+  </>;
+  const after=<div className="absolute inset-0" style={{transform:compare?undefined:`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`}}>{preview(!compare&&panel!=='wrap')}</div>
   const before=<VehiclePreview vehicleType={vehicle} view={view} assets={assets}/>;
   const choose=color=>onSelect('full_wrap',{...color,assetColor:null});
   const variants=FILM_CATALOG_3M.filter(c=>c.series===series&&(finish==='all'||c.finish===finish||c.surfaceFinish===finish)&&(`${c.label} ${c.code}`).toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="wrap-layout grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
     <section className="min-w-0 overflow-hidden rounded-xl border border-[#D9D9D9] bg-white sticky top-0 z-10 self-start">
       <div ref={navigation.viewport} className="wrap-preview-image relative w-full min-w-0 aspect-[4/3] lg:aspect-[16/10] overflow-hidden" style={{touchAction:compare?'auto':'none',userSelect:'none',WebkitTouchCallout:'none'}} {...(!compare?navigation.handlers:{})}>{compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
-      <div className="grid grid-cols-4 gap-1 border-t p-2 text-xs text-[#333]">
-        {['front','rear'].map(v=><button type="button" key={v} onClick={()=>{setSelected(null);onViewChange(v);}} className={`rounded-lg px-3 py-2 ${view===v?'bg-[#E0B840]':'bg-[#F3F3F3]'}`}>{v==='front'?'Anteriore':'Posteriore'}</button>)}
+      <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-1 border-t p-2 text-xs text-[#333]">
+        {['front','rear'].map(v=><button type="button" key={v} onClick={()=>changeView(v)} className={`rounded-lg px-0.5 py-2 ${view===v?'bg-[#E0B840]':'bg-[#F3F3F3]'}`}>{v==='front'?'Anteriore':'Posteriore'}</button>)}
         <button type="button" disabled={!wrap&&!graphic} onClick={()=>setCompare(v=>!v)} className="rounded-lg border px-1 py-2">{compare?'Chiudi confronto':'Prima / Dopo'}</button>
-        {<><button type="button" onClick={navigation.toggleZoom} className="rounded-lg border px-3 py-2">Zoom {Math.round(camera.zoom*100)}%</button><button type="button" onClick={()=>{const p={...graphic?.placements?.[view]};if(!selected)return;delete p[selected];changeGraphic({placements:{...graphic?.placements,[view]:p}});}} className="col-span-1 rounded-lg border px-1 py-2">Ripristina elemento</button>{panel!=='wrap'&&graphic&&!compare?<div className="col-span-2 flex justify-center gap-2"><button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipX:!p.flipX}))} aria-label="Rifletti orizzontalmente" disabled={!selected}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 3v18M9 5 3 19h6ZM15 5l6 14h-6Z"/></svg></button>
+        <FullscreenEditor view={view} onViewChange={changeView} selected={graphic&&selected}
+          onFlip={axis=>adjustSelected(p=>({...p,[axis]:!p[axis]}))} onReset={resetSelected}>
+          {preview}
+        </FullscreenEditor>
+        {<><button type="button" onClick={navigation.toggleZoom} className="rounded-lg border px-1 py-2">Zoom {Math.round(camera.zoom*100)}%</button><button type="button" onClick={resetSelected} className="col-span-2 rounded-lg border px-1 py-2">Ripristina elemento</button>{panel!=='wrap'&&graphic&&!compare?<div className="col-span-2 flex justify-center gap-2"><button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipX:!p.flipX}))} aria-label="Rifletti orizzontalmente" disabled={!selected}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 3v18M9 5 3 19h6ZM15 5l6 14h-6Z"/></svg></button>
       <button type="button" className="min-h-11 rounded border px-2" onClick={()=>adjustSelected(p=>({...p,flipY:!p.flipY}))} aria-label="Rifletti verticalmente" disabled={!selected}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M3 12h18M5 9 19 3v6ZM5 15l14 6v-6Z"/></svg></button></div>:<div className="col-span-2"/>}</>}<button type="button" onClick={()=>{onResetAll();setSelected(null);navigation.reset();setCompare(false);}} className="rounded-lg border px-1 py-2">Ripristina</button>
       </div>
       {view==='rear'&&graphic&&panel==='motifs'&&!compare&&<div className="border-t p-2 text-[#333]"><p className="mb-1 text-xs font-semibold">Grafica {tailLabel}</p><div className="grid grid-cols-3 gap-1">{[['auto','Automatica'],['manual','Indipendente'],['none','Originale']].map(([mode,label])=><button key={mode} type="button" aria-pressed={rearMode(graphic)===mode} onClick={()=>setRearMode(mode)} className={`min-h-11 rounded border px-1 text-xs ${rearMode(graphic)===mode?'bg-[#E0B840] border-[#E0B840]':''}`}>{label}</button>)}</div>{rearMode(graphic)==='manual'&&<label className="mt-2 block text-xs">Motivo {tailLabel}<select className="ml-2 rounded border p-2" value={graphic.rearLayout||graphic.layout||'minimal'} onChange={e=>{changeGraphic({rearLayout:e.target.value,placements:{...graphic.placements,rear:{...graphic.placements?.rear,rearMotif:{...tailDefault,scale:e.target.value==='continuation'?1:profile.tailScale}}}});setSelected('rearMotif');}}><option value="continuation">Continuità iniziale</option>{layouts.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}</div>}

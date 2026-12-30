@@ -24,6 +24,7 @@ export const VehiclePreview = ({
   assets = null,
   overlays = [],
   editGraphics = false,
+  fullscreen = false,
   commercialGraphic = null,
   onGraphicChange,
   selectedGraphicItem,
@@ -56,7 +57,7 @@ export const VehiclePreview = ({
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
       <div className="absolute inset-0 min-w-0 overflow-hidden bg-white"
-        style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium-depth.webp)`, backgroundSize:'100% 100%', backgroundRepeat:'no-repeat' } : undefined}>
+        style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium-depth.webp)`, backgroundSize:fullscreen?'cover':'100% 100%',backgroundPosition:'center', backgroundRepeat:'no-repeat' } : undefined}>
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs>
@@ -66,7 +67,7 @@ export const VehiclePreview = ({
             </mask>}
           </defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
-          {maskedVehicle && <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY} width={frameWidth} height={frameHeight} preserveAspectRatio="none" />}
+          {maskedVehicle && !fullscreen && <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY} width={frameWidth} height={frameHeight} preserveAspectRatio="none" />}
           {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
           <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : undefined} />
           {overlays.map((layer, index) => {

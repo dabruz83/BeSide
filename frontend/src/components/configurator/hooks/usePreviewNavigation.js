@@ -42,6 +42,7 @@ export function usePreviewNavigation(view){
     startGesture();
   };
   const doubleClick=e=>{
+    if(e.target.closest?.("[data-art-key]"))return;
     const p=point(e),[w,h]=dimensions();
     if(current.current.zoom>1)reset();
     else apply(zoomCamera(current.current,2,p,p,w,h));
@@ -51,5 +52,17 @@ export function usePreviewNavigation(view){
     if(current.current.zoom>1)reset();
     else apply(zoomCamera(current.current,2,{x:0,y:0},{x:0,y:0},w,h));
   };
-  return {viewport,camera,reset,toggleZoom,handlers:{onPointerDown:pointerDown,onPointerMove:pointerMove,onPointerUp:pointerEnd,onPointerCancel:pointerEnd,onLostPointerCapture:pointerEnd,onDoubleClick:doubleClick}};
+  const zoomBy=delta=>{
+    const center={x:0,y:0};
+    apply(zoomCamera(current.current,current.current.zoom+delta,center,center,...dimensions()));
+  };
+  // Once a pinch starts on the background, its second contact belongs to
+  // the camera even if it lands on a decal.
+  const continueCamera=e=>{
+    if(e.pointerType==='touch'&&points.current.size){
+      e.stopPropagation();
+      pointerDown(e);
+    }
+  };
+  return {viewport,camera,reset,toggleZoom,zoomBy,handlers:{onPointerDownCapture:continueCamera,onPointerDown:pointerDown,onPointerMove:pointerMove,onPointerUp:pointerEnd,onPointerCancel:pointerEnd,onLostPointerCapture:pointerEnd,onDoubleClick:doubleClick}};
 }
