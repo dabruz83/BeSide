@@ -1,3 +1,4 @@
+import {GroundShadow,VanFloorFade} from './GroundShadow';
 import {MINIBUS_CANVAS,MINIBUS_VIEW_BOX,MINIBUS_SHADOWS} from '../data/minibusRenderAssets';
 import {STATION_CANVAS,STATION_VIEW_BOX,STATION_SHADOWS} from '../data/stationRenderAssets';
 import { useId } from 'react';
@@ -53,6 +54,8 @@ export const VehiclePreview = ({
     const { width, height } = commercial ? COMMERCIAL_CANVAS : minibus ? MINIBUS_CANVAS : station ? STATION_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
     const viewBox= commercial ? [0,0,width,height] : minibus ? MINIBUS_VIEW_BOX[view] : station ? STATION_VIEW_BOX[view] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
+    const floorId = idPrefix+'-floor';
+    const fadeFloor = vehicleType==='commercial_large' && view==='front';
     const clipId = `${idPrefix}-frame`;
     const frame = { x: 0, y: 0, width, height, preserveAspectRatio: 'none' };
     return (
@@ -61,6 +64,7 @@ export const VehiclePreview = ({
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs>
+            {fadeFloor && <VanFloorFade id={floorId} frame={frame}/>}
             <clipPath id={clipId}><rect x={frameX} y={frameY} width={frameWidth} height={frameHeight} /></clipPath>
             {showroom && !maskedVehicle && <mask id={silhouetteId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height} style={{maskType:'alpha'}}>
               <image href={`${showroomRoot}/city-${view}-mask.png`} {...frame} />
@@ -68,8 +72,9 @@ export const VehiclePreview = ({
           </defs>
           <g clipPath={`url(#${clipId})`} style={{ isolation: 'isolate' }}>
           {maskedVehicle && !fullscreen && <image href={`${showroomRoot}/premium-depth.webp`} x={frameX} y={frameY} width={frameWidth} height={frameHeight} preserveAspectRatio="none" />}
-          {groundShadow && <image href={groundShadow} {...frame} aria-hidden="true" />}
-          <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : undefined} />
+          <GroundShadow vehicle={vehicleType} view={view} id={idPrefix+'-shadow'} frame={frame}
+            shadow={groundShadow} base={viewAsset}/>
+          <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : fadeFloor ? `url(#${floorId})` : undefined} />
           {overlays.map((layer, index) => {
             if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange} selectedItem={selectedGraphicItem} onSelectItem={onSelectGraphicItem}/>;
             if (maskedVehicle && layer.type==='suv-tint') {

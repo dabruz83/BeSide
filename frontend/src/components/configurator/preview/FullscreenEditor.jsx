@@ -69,8 +69,8 @@ export function FullscreenEditor(props) {
   const [open,setOpen]=useState(false);
   return <>
     <button type="button" title="Schermo intero" aria-label="Schermo intero" aria-haspopup="dialog"
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-[#191925] text-white shadow-sm hover:bg-black"
-      onClick={()=>setOpen(true)}><Maximize2 size={20}/></button>
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[color:color-mix(in_srgb,currentColor_30%,transparent)] bg-transparent text-inherit transition-colors hover:border-current focus-visible:outline focus-visible:outline-2"
+      onClick={()=>setOpen(true)}><Maximize2 size={20} strokeWidth={1.5}/></button>
     {open && <EditorDialog {...props} onExit={()=>setOpen(false)}/>}
   </>;
 }
