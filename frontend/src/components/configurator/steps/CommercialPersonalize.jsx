@@ -27,7 +27,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const finalAssets=commercialFinalAssets(vehicle,baseColor,selections);
   const overlays=commercialOverlays(vehicle,view,selections);
   const profile=COMMERCIAL_GRAPHIC_PROFILES[vehicle], graphic=selections.graphics;
-  const navigation=usePreviewNavigation(view), {camera}=navigation;
+  const navigation=usePreviewNavigation(view,()=>setSelected(null)), {camera}=navigation;
   const tailDefault={x:0,y:0,scale:1,rotation:0};
   const tailLabel=vehicle==='commercial_flatbed'?'sponda posteriore':'portellone';
   const [uploadError,setUploadError]=useState('');
@@ -64,7 +64,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
         <button type="button" onClick={navigation.toggleZoom} className="rounded-lg border px-1 py-2">Zoom {Math.round(camera.zoom*100)}%</button>
         <button type="button" onClick={resetSelected} className="rounded-lg border px-1 py-2">Ripristina elemento</button>
         <div className="col-span-2 flex items-center justify-center gap-1">
-          <FullscreenEditor view={view} onViewChange={changeView} selected={graphic&&selected}
+          <FullscreenEditor onDeselect={()=>setSelected(null)} view={view} onViewChange={changeView} selected={graphic&&selected}
             onFlip={axis=>adjustSelected(p=>({...p,[axis]:!p[axis]}))} onReset={resetSelected}>
             {preview}
           </FullscreenEditor>

@@ -11,15 +11,16 @@ function Tool({label, children, ...props}) {
 
 // A modal in the top layer also works on iPhone without Element.requestFullscreen.
 // The camera belongs to this viewport. Artwork and selections stay in the parent.
-function EditorDialog({view, onViewChange, selected, onFlip, onReset, onExit, children}) {
+function EditorDialog({view, onViewChange, selected, onDeselect, onFlip, onReset, onExit, children}) {
   const dialog = useRef(null);
   const [panOnly,setPanOnly] = useState(false);
-  const {viewport, handlers, camera, reset, zoomBy} = usePreviewNavigation(view);
+  const {viewport, handlers, camera, reset, zoomBy} = usePreviewNavigation(view,panOnly?undefined:onDeselect);
   useLayoutEffect(() => {
     const el = dialog.current;
     const root = document.documentElement;
     const overflow = root.style.overflow;
     root.style.overflow = 'hidden';
+    viewport.current.setAttribute('autofocus','');
     el.showModal();
     return () => {
       el.close();
@@ -32,9 +33,9 @@ function EditorDialog({view, onViewChange, selected, onFlip, onReset, onExit, ch
       onCancel={e => { e.preventDefault(); onExit(); }}
       className="fixed inset-0 m-0 flex h-screen max-h-none w-full max-w-none flex-col overflow-hidden overscroll-none bg-[#13131F] p-0 text-white"
       style={{height:'100dvh',padding:'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'}}>
-      <div ref={viewport} {...handlers} data-testid="fullscreen-viewport"
+      <div ref={viewport} tabIndex={-1} {...handlers} data-testid="fullscreen-viewport"
         className="relative min-h-0 flex-1 touch-none select-none overflow-hidden"
-        onContextMenu={e=>e.preventDefault()} style={{WebkitTouchCallout:'none',cursor:camera.zoom>1&&panOnly?'grab':'default'}}>
+        onContextMenu={e=>e.preventDefault()} style={{outline:'none',WebkitTouchCallout:'none',cursor:camera.zoom>1&&panOnly?'grab':'default'}}>
         <div className="absolute inset-0" style={{transform:`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`}}>
           {children(!panOnly)}
         </div>

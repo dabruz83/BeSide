@@ -2,11 +2,12 @@ import {useEffect,useRef,useState} from 'react';
 import {INITIAL_CAMERA,panCamera,zoomCamera,clampCamera} from '../utils/previewNavigation';
 const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export function usePreviewNavigation(view){
+export function usePreviewNavigation(view,onBackgroundTap){
+  const tap=useRef(null);
   const viewport=useRef(null),current=useRef(INITIAL_CAMERA),points=useRef(new Map()),gesture=useRef(null);
   const [camera,setCamera]=useState(INITIAL_CAMERA);
   const apply=c=>{current.current=c;setCamera(c);};
-  const reset=()=>{points.current.clear();gesture.current=null;apply(INITIAL_CAMERA);};
+  const reset=()=>{tap.current=null;points.current.clear();gesture.current=null;apply(INITIAL_CAMERA);};
   useEffect(()=>{reset();},[view]);
   useEffect(()=>{
     const el=viewport.current;
@@ -23,12 +24,17 @@ export function usePreviewNavigation(view){
   const pointerDown=e=>{
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(points.current.size>=2)return;
+    tap.current=!points.current.size&&e.isPrimary&&!e.target.closest?.('[data-art-key]')
+      ?{x:e.clientX,y:e.clientY,time:e.timeStamp}:null;
     points.current.set(e.pointerId,point(e));
     e.currentTarget.setPointerCapture?.(e.pointerId);
     startGesture();
   };
+  // Never reinterpret the remaining finger of a pinch as a new tap.
+  const withinTap=e=>tap.current&&Math.hypot(e.clientX-tap.current.x,e.clientY-tap.current.y)<=6;
   const pointerMove=e=>{
     if(!points.current.has(e.pointerId)||!gesture.current)return;
+    if(!withinTap(e))tap.current=null;
     points.current.set(e.pointerId,point(e));
     const [a,b]=points.current.values(),g=gesture.current,[w,h]=dimensions();
     if(b&&g.distance>0){
@@ -39,6 +45,8 @@ export function usePreviewNavigation(view){
   };
   const pointerEnd=e=>{
     if(!points.current.delete(e.pointerId))return;
+    if(e.type==='pointerup'&&withinTap(e)&&e.timeStamp-tap.current.time<450)onBackgroundTap?.();
+    tap.current=null;
     startGesture();
   };
   const doubleClick=e=>{

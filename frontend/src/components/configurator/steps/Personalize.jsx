@@ -43,11 +43,11 @@ export const Personalize = ({
   const zoneControlsRef = useRef(null);
   const zoneScrollFrame = useRef(null);
   useEffect(() => () => { if (zoneScrollFrame.current !== null) cancelAnimationFrame(zoneScrollFrame.current); }, []);
-  const navigation=usePreviewNavigation(view);
+  const [selectedGraphicItem,setSelectedGraphicItem]=useState(null);
+  const navigation=usePreviewNavigation(view,()=>setSelectedGraphicItem(null));
   const {camera,reset:resetZoom}=navigation;
   const zoom=camera.zoom;
   const [compare, setCompare] = useState(false);
-  const [selectedGraphicItem,setSelectedGraphicItem]=useState(null);
   const [uploadedPhoto, setUploadedPhoto] = useState(null);
   const [modifiedPhoto, setModifiedPhoto] = useState(null); // predisposto per il futuro flusso AI
   const photoInputRef = useRef(null);
@@ -283,7 +283,7 @@ export const Personalize = ({
           </button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-1 px-4 pb-2 pt-0.5">
-          {!uploadedPhoto && <FullscreenEditor view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
+          {!uploadedPhoto && <FullscreenEditor onDeselect={()=>setSelectedGraphicItem(null)} view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
             selected={graphic&&selectedGraphicItem} onFlip={editSelected} onReset={()=>editSelected()}>
             {editable=>preview(editable,true)}
           </FullscreenEditor>}

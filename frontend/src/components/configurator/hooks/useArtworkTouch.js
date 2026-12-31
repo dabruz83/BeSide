@@ -15,7 +15,7 @@ export function useArtworkTouch({enabled,scope,placement,clamp,select,onDraft,on
   const down=e=>{
     if(!enabled||e.pointerType!=='touch')return;
     const key=e.target.closest('[data-art-key]')?.getAttribute('data-art-key');
-    if(!active.current&&!key){select(null);return;}
+    if(!active.current&&!key)return;
     if(points.current.size>=2){e.stopPropagation();return;}
     e.preventDefault();e.stopPropagation();
     if(!active.current){select(key);active.current={key,pos:{...placement(key)},moved:false};}

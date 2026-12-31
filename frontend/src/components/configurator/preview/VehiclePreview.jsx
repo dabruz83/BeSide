@@ -54,6 +54,7 @@ export const VehiclePreview = ({
     const { width, height } = commercial ? COMMERCIAL_CANVAS : minibus ? MINIBUS_CANVAS : station ? STATION_CANVAS : suv ? SUV_CANVAS : CITY_CAR_CANVAS;
     const viewBox= commercial ? [0,0,width,height] : minibus ? MINIBUS_VIEW_BOX[view] : station ? STATION_VIEW_BOX[view] : suv ? SUV_VIEW_BOX[view] : CITY_CAR_VIEW_BOX[view];
     const [frameX, frameY, frameWidth, frameHeight] = viewBox;
+    const artwork=!commercial&&overlays.find(layer=>layer.type==='city-graphic');
     const floorId = idPrefix+'-floor';
     const fadeFloor = vehicleType==='commercial_large' && view==='front';
     const clipId = `${idPrefix}-frame`;
@@ -76,7 +77,7 @@ export const VehiclePreview = ({
             shadow={groundShadow} base={viewAsset}/>
           <image href={viewAsset} {...frame} mask={showroom && !maskedVehicle ? `url(#${silhouetteId})` : fadeFloor ? `url(#${floorId})` : undefined} />
           {overlays.map((layer, index) => {
-            if (!commercial && layer.type==='city-graphic') return <CityCarGraphics key={'graphic-'+index} layer={layer} id={idPrefix+'-graphic-'+index} view={view} width={width} height={height} editable={editGraphics} onGraphicChange={onGraphicChange} selectedItem={selectedGraphicItem} onSelectItem={onSelectGraphicItem}/>;
+            if (layer.type==='city-graphic') return null;
             if (maskedVehicle && layer.type==='suv-tint') {
               const maskId=`${idPrefix}-suv-tint-mask-${index}`, filterId=`${idPrefix}-suv-tint-filter-${index}`;
               const glass=layer.kind==='glass';
@@ -168,6 +169,8 @@ export const VehiclePreview = ({
           })}
           </g>
         </svg>
+        {artwork&&<CityCarGraphics key={vehicleType+view} layer={artwork} viewBox={viewBox} view={view} width={width} height={height}
+          editable={editGraphics} onGraphicChange={onGraphicChange} selectedItem={selectedGraphicItem} onSelectItem={onSelectGraphicItem}/>}
         {commercial&&commercialGraphic&&<CommercialArtwork vehicle={vehicleType} graphic={commercialGraphic} view={view}/>}
       </div>
     );

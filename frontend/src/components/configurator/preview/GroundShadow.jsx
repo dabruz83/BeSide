@@ -25,7 +25,10 @@ export function GroundShadow({vehicle,view,id,frame,shadow,base}) {
     return shadow?<image href={shadow} {...frame} aria-hidden="true"/>:null;
   }
   // Suppress opaque pixels before softening the commercial floor underlay.
-  const alpha=minibus?'0 .12 .36 .62 .80 .9 .96 .99 1'
+  // Align the soft contact cores to the tread bottoms in the two 4800×3000 views.
+  const contacts=view==='front'?[[985,2223,220],[2180,2282,290],[3810,2126,215]]
+    :[[1010,2212,220],[2190,2285,290],[3850,2157,215]];
+  const alpha=minibus?'0 .15 .43 .68 .85 .94 .98 1 1'
     :compact&&view==='front'?'0 .01 .09 .32 .62 .8 .84 .6 0'
     :'0 .01 .06 .14 .24 .32 .4 .32 0';
   return <>
@@ -35,9 +38,15 @@ export function GroundShadow({vehicle,view,id,frame,shadow,base}) {
         <feComponentTransfer in="SourceAlpha">
           <feFuncA type="table" tableValues={alpha}/>
         </feComponentTransfer>
-        {!minibus&&<feGaussianBlur stdDeviation={flatbed?'16 10':'10 7'}/>}
+        <feGaussianBlur stdDeviation={minibus?'18 12':flatbed?'16 10':'10 7'}/>
       </filter>
+      {minibus&&<radialGradient id={id+'-contact'}>
+        <stop stopOpacity=".84"/>
+        <stop offset=".48" stopOpacity=".58"/>
+        <stop offset="1" stopOpacity="0"/>
+      </radialGradient>}
     </defs>
+    {minibus&&contacts.map(([cx,cy,rx])=><ellipse key={cx} cx={cx} cy={cy} rx={rx} ry="56" fill={`url(#${id}-contact)`} aria-hidden="true"/>)}
     <image href={shadow||base} {...frame} filter={`url(#${id})`} aria-hidden="true"/>
   </>;
 }
