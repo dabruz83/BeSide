@@ -1,3 +1,4 @@
+import {ArtworkHitArea} from './ArtworkHitArea';
 import {CommercialGeo} from './CommercialGeo';
 import {useState,useRef,useId} from 'react';
 import {commercialMask} from '../data/commercialAssets';
@@ -24,7 +25,11 @@ export function CommercialArtwork({vehicle,graphic:g,view,editable=false,selecte
     select:setSelected,onDraft:setDraft,onCommit:commit});
   if(!g)return null;
   const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale}) scale(${p.flipX?-1:1} ${p.flipY?-1:1}) ${k==='rearContacts'?'skewY(2) scale(.92 1)':(['logo','company','activity','contacts'].includes(k)?`skewY(${rear?-3:3}) scale(.94 1)`:'')}`;};
-  const handles=(k,x,y,w,h,angle=0)=>editable&&<g data-art-key={k} transform={transform(k,x,y,angle)} style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none',pointerEvents:'all'}}><rect x={k==='contacts'||k==='rearContacts'?0:-w/2} y={k==='contacts'||k==='rearContacts'?-10:-h/2} width={w} height={h} fill="transparent" stroke={selected===k?'#E0B840':'transparent'} vectorEffect="non-scaling-stroke" {...handlers(k,'move',x,y)}/>{selected===k&&<g className="hidden lg:block"><circle cx={w/2} cy={h/2} r="32" fill="#E0B840" fillOpacity=".85" stroke="white" strokeWidth="3" {...handlers(k,'resize',x,y)}/><circle cy={-h/2-35} r="28" fill="#E0B840" stroke="white" strokeWidth="3" {...handlers(k,'rotate',x,y)}/></g>}</g>;
+  const hitAreas=[];
+  const handles=(k,x,y,w,h,angle=0)=>{
+    if(editable)hitAreas.push({k,x,y,w,h,angle,bounds:{x:k==='contacts'||k==='rearContacts'?0:-w/2,y:k==='contacts'||k==='rearContacts'?-10:-h/2,width:w,height:h}});
+    return null;
+  };
   const contacts=fields.filter(([k])=>g[k]);
   const block=(x,y,w,angle,key)=> <g transform={transform(key,x,y,angle)} fill={ink} fontFamily="Inter, Arial, sans-serif" fontWeight="500">{contacts.map(([k],i)=><g key={k} transform={`translate(0 ${i*19})`}>{g.icons!==false&&<g fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{k==='phone'?<path d="M1 1h4l2 4-2 2q2 4 6 6l2-2 4 2v4Q2 18 1 1Z" transform="scale(.65)"/>:k==='email'?<><rect x="0" y="1" width="12" height="9" rx="1"/><path d="m1 2 5 4 5-4"/></>:k==='website'?<><circle cx="6" cy="6" r="5"/><path d="M1 6h10M6 1q-5 5 0 10q5-5 0-10"/></>:<><path d="M6 13Q-4 3 6 0Q16 3 6 13Z"/><circle cx="6" cy="4" r="1.5"/></>}</g>}<text x={g.icons===false?0:18} y="10" fontSize={Math.min(15,w/Math.max(1,String(g[k]).length)*1.6)}>{String(g[k]).slice(0,100)}</text></g>)}</g>;
   return <svg className="absolute inset-0 h-full w-full" style={{pointerEvents:editable?'auto':'none',touchAction:editable?'none':'auto',userSelect:'none',WebkitTouchCallout:'none'}} {...touch} onContextMenu={editable?e=>e.preventDefault():undefined} viewBox="0 0 1600 977" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -55,6 +60,13 @@ export function CommercialArtwork({vehicle,graphic:g,view,editable=false,selecte
     {['company','activity'].map((k,i)=>g[k]&&<g key={k}>{handles(k,geo[k][0],geo[k][1],Math.max(90,Math.min(300,g[k].length*(i?10:17))),32,geo[k][2])}</g>)}
     {contacts.length>0&&handles('contacts',cx,cy,geo.contacts[3],90,ca)}
     {rear&&g.rearContacts&&contacts.length>0&&handles('rearContacts',rx,ry,rw,90,ra)}
+    {[...hitAreas.filter(a=>a.k!==selected),...hitAreas.filter(a=>a.k===selected)].map(({k,x,y,angle,bounds})=><g key={'padding-'+k} data-art-key={k} transform={transform(k,x,y,angle)}>
+      <ArtworkHitArea bounds={bounds} selected={selected===k} {...handlers(k,'move',x,y)}/>
+    </g>)}
+    {hitAreas.map(({k,x,y,w,h,angle,bounds})=><g key={'core-'+k} clipPath={k==='motif'?`url(#${id}-side)`:k==='rearMotif'?`url(#${id}-tail)`:undefined}><g data-art-key={k} transform={transform(k,x,y,angle)} style={{touchAction:'none',userSelect:'none',WebkitTouchCallout:'none',pointerEvents:'all'}}>
+      <rect {...bounds} data-art-core="true" fill="transparent" {...handlers(k,'move',x,y)}/>
+      {selected===k&&<g className="hidden lg:block"><circle cx={w/2} cy={h/2} r="32" fill="#E0B840" fillOpacity=".85" stroke="white" strokeWidth="3" {...handlers(k,'resize',x,y)}/><circle cy={-h/2-35} r="28" fill="#E0B840" stroke="white" strokeWidth="3" {...handlers(k,'rotate',x,y)}/></g>}
+    </g></g>)}
   </svg>;
 }
 

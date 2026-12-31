@@ -47,6 +47,12 @@ export function GroundShadow({vehicle,view,id,frame,shadow,base}) {
       </radialGradient>}
     </defs>
     {minibus&&contacts.map(([cx,cy,rx])=><ellipse key={cx} cx={cx} cy={cy} rx={rx} ry="56" fill={`url(#${id}-contact)`} aria-hidden="true"/>)}
+    {/* Only the far passenger-side front tyre needs an extra contact core.
+        The soft outer ellipse joins the existing underbody shadow. */}
+    {minibus&&view==='front'&&<g aria-hidden="true" pointerEvents="none">
+      <ellipse cx="900" cy="2220" rx="190" ry="48" fill={`url(#${id}-contact)`} opacity=".55"/>
+      <ellipse cx="1050" cy="2225" rx="300" ry="58" fill={`url(#${id}-contact)`} opacity=".22"/>
+    </g>}
     <image href={shadow||base} {...frame} filter={`url(#${id})`} aria-hidden="true"/>
   </>;
 }

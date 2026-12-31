@@ -1,3 +1,4 @@
+import {ArtworkHitArea} from './ArtworkHitArea';
 import {useArtworkTouch} from '../hooks/useArtworkTouch';
 import {motifBounds} from '../data/graphicMotifs';
 import {useRef,useState,useLayoutEffect} from 'react';
@@ -81,12 +82,15 @@ export function CityCarGraphics({layer,viewBox,view,width,height,editable=false,
     <CarDecals {...{layer,view,viewBox,width,height,placement,bounds,color}}/>
     {editable&&<svg ref={root} className="absolute inset-0 h-full w-full" viewBox={viewBox.join(' ')}
       style={interactionStyle} onContextMenu={blockNative} onDragStart={blockNative} {...touch}>
+      {[...items.filter(item=>item!==active),...items.filter(item=>item===active)].map(item=><g key={'padding-'+item} data-art-key={item} transform={graphicTransform(view,placement(item),vehicle,item)}>
+        <ArtworkHitArea bounds={bounds(item)} selected={item===active} {...pointerHandlers(item,'move')}/>
+      </g>)}
       {[...items.filter(item=>item==='motif'),...items.filter(item=>item!=='motif'&&item!==active),...items.filter(item=>item!=='motif'&&item===active)].map(item=>{
       const b=bounds(item),chosen=item===active,p=placement(item);
       const rotation=graphicRotationHandle(view,p,b,vehicle,item,handleGap);
       return <g key={'handle-'+item} data-art-key={item}>
         <g transform={graphicTransform(view,p,vehicle,item)}>
-        <rect {...b} rx="24" fill="transparent" stroke={chosen?'#E0B840':'transparent'} strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+        <rect {...b} rx="24" data-art-core="true" fill="transparent" stroke="transparent" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
           tabIndex={0} role="button" aria-label={item==='motif'?'Sposta motivo':item==='text'?'Sposta scritta':'Sposta immagine'} onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setSelected(item);}} onKeyDown={e=>keyboard(e,item)}
           style={{cursor:'move',...interactionStyle,pointerEvents:'all'}} {...pointerHandlers(item,'move')}/>
         {chosen&&[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=><g className="hidden lg:block" key={sx+','+sy} transform={`translate(${b.x+(sx>0?b.width:0)} ${b.y+(sy>0?b.height:0)})`}>
