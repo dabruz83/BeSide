@@ -223,7 +223,7 @@ export const Personalize = ({
     const next=buildVehicleGraphic(vehicle,syncGraphicViews(g,graphic,view,vehicle,realignId));
     if(next){onColorChange('graphics',next);if(!Array.isArray(graphic?.items)&&selectedGraphicItem)setSelectedGraphicItem('legacy-'+selectedGraphicItem);}
   };
-  const context=<GraphicContextToolbar graphic={graphic} selected={selectedGraphicItem} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
+  const context=<GraphicContextToolbar onDeselect={()=>setSelectedGraphicItem(null)} graphic={graphic} selected={selectedGraphicItem} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
   const editSelected=axis=>{
     if(!graphic||!selectedGraphicItem)return;
     if(Array.isArray(graphic.items)){

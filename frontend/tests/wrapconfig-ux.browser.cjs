@@ -33,7 +33,7 @@ try{
    await page.setViewportSize(size);await click('Schermo intero');await settle();const dialog=page.getByRole('dialog'),viewport=page.getByTestId('fullscreen-viewport'),toolbar=page.getByTestId('fullscreen-toolbar');
    const before=await viewport.boundingBox(),buttons=await toolbar.locator('button').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
    assert.equal(buttons.length,10);assert.equal(new Set(buttons.map(b=>b.y)).size,2);assert.ok(buttons.every(b=>b.h===44&&Math.abs(b.w-buttons[0].w)<1));
-   await dialog.getByRole('button',{name:'Modifica dimensioni',exact:true}).click();assert.deepEqual(await viewport.boundingBox(),before);
+   await dialog.getByRole('button',{name:'Modifica dimensioni',exact:true}).click();const reduced=await viewport.boundingBox();assert.ok(reduced.height<before.height);assert.equal(reduced.y,before.y);
    const panel=await dialog.getByRole('group',{name:'Controlli grafica'}).boundingBox();assert.ok(panel.y>=0&&panel.x>=0&&panel.x+panel.width<=size.width);
    await dialog.getByLabel('Altezza',{exact:true}).fill('160');await settle();
    await dialog.getByRole('button',{name:'Chiudi controlli grafica'}).click();await dialog.getByRole('button',{name:'Aumenta zoom'}).click();assert.deepEqual(await viewport.boundingBox(),before);

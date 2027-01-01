@@ -34,7 +34,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const [uploadError,setUploadError]=useState('');
   const saveGraphic=(g,realignId)=>{onSelect('graphics',syncGraphicViews(g,graphic,view,vehicle,realignId));if(!Array.isArray(graphic?.items)&&selected)setSelected('legacy-'+(selected==='rearMotif'?'motif::rearMotif':selected==='rearContacts'?'contacts::rearContacts':selected));};
   const changeGraphic=patch=>saveGraphic({id:'graphics',label:'Grafica personalizzata',...graphic,...patch});
-  const context=<GraphicContextToolbar graphic={graphic} selected={selected} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
+  const context=<GraphicContextToolbar onDeselect={()=>setSelected(null)} graphic={graphic} selected={selected} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
   const adjustSelected=fn=>{if(!selected)return;
     if(Array.isArray(graphic?.items)){const [id,part]=selected.split('::'),item=graphic.items.find(i=>i.id===id);if(!item)return;const key=part||item.kind,p=commercialPlacement(vehicle,item,view,key);saveGraphic(updateGraphic(graphic,id,{placements:{...item.placements,[view]:{...item.placements?.[view],[key]:fn(p)}}},true));return;}
     const p=commercialPlacement(vehicle,graphic,view,selected);changeGraphic({placements:{...graphic?.placements,[view]:{...graphic?.placements?.[view],[selected]:fn(p)}}});};
