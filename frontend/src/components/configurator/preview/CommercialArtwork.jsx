@@ -1,3 +1,4 @@
+import {graphicForView} from '../data/graphicViewSync';
 import {useRafState} from '../hooks/useRafState';
 import {updateGraphic,croppedBounds} from '../data/graphicCollection';
 import {ArtworkHitArea} from './ArtworkHitArea';
@@ -74,7 +75,7 @@ function SingleCommercialArtwork({vehicle,graphic:g,view,editable=false,selected
 export function CommercialArtwork(props){
  const items=props.graphic?.items;
  if(!Array.isArray(items))return <SingleCommercialArtwork {...props}/>;
- return <ArtworkGestureScope>{items.map(item=><SingleCommercialArtwork key={item.id} {...props} ownerId={item.id} graphic={item}
+ return <ArtworkGestureScope>{items.map(item=><SingleCommercialArtwork key={item.id} {...props} ownerId={item.id} graphic={graphicForView(item,props.view)}
    selected={props.selected?.split('::')[0]===item.id?(props.selected.split('::')[1]||item.kind):null} setSelected={part=>props.setSelected?.(item.id+(part===item.kind?'':'::'+part))}
    onChange={patch=>props.onChange?.(updateGraphic(props.graphic,item.id,patch,true))}/>)}</ArtworkGestureScope>;
 }

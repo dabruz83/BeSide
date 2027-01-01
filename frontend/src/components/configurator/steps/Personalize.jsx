@@ -1,3 +1,5 @@
+import {GraphicContextToolbar} from '../ui/GraphicContextToolbar';
+import {syncGraphicViews} from '../data/graphicViewSync';
 import {PreviewToolbar} from '../ui/PreviewToolbar';
 import {FullscreenEditor} from '../preview/FullscreenEditor';
 import {graphicPlacement,withGraphicPlacement} from '../data/graphicPlacement';
@@ -217,10 +219,11 @@ export const Personalize = ({
     <VehiclePreview vehicleType={vehicle} view={view} assets={assets} />
   );
   const graphic=zoneSelections.graphics;
-  const saveGraphic=g=>{
-    const next=buildVehicleGraphic(vehicle,g);
-    if(next)onColorChange('graphics',next);
+  const saveGraphic=(g,realignId)=>{
+    const next=buildVehicleGraphic(vehicle,syncGraphicViews(g,graphic,view,vehicle,realignId));
+    if(next){onColorChange('graphics',next);if(!Array.isArray(graphic?.items)&&selectedGraphicItem)setSelectedGraphicItem('legacy-'+selectedGraphicItem);}
   };
+  const context=<GraphicContextToolbar graphic={graphic} selected={selectedGraphicItem} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
   const editSelected=axis=>{
     if(!graphic||!selectedGraphicItem)return;
     if(Array.isArray(graphic.items)){
@@ -275,12 +278,12 @@ export const Personalize = ({
         </div>
         <div style={previewFloorStyle(cityCar && !uploadedPhoto, !compare)} className="px-1 text-[#282522]">
         <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange}/>
-        <PreviewToolbar view={view} onViewChange={v=>{resetZoom();onViewChange(v);}} compare={compare} onCompare={()=>setCompare(v=>!v)} canCompare={!uploadedPhoto&&overlays.length>0}
+        <PreviewToolbar context={!uploadedPhoto&&!compare&&context} view={view} onViewChange={v=>{resetZoom();onViewChange(v);}} compare={compare} onCompare={()=>setCompare(v=>!v)} canCompare={!uploadedPhoto&&overlays.length>0}
           zoom={zoom} onZoom={navigation.toggleZoom} canZoom={!uploadedPhoto&&!compare}
           onPhoto={()=>photoInputRef.current?.click()} hasPhoto={!!uploadedPhoto} onClearPhoto={clearUploadedPhoto}
           selected={!uploadedPhoto&&!compare&&graphic&&selectedGraphicItem} onFlip={editSelected} onResetItem={()=>editSelected()}
           onResetAll={()=>window.confirm('Rimuovere tutte le personalizzazioni?')&&onResetAll()}
-          fullscreen={<FullscreenEditor disabled={!!uploadedPhoto} onDeselect={()=>setSelectedGraphicItem(null)} view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
+          fullscreen={<FullscreenEditor context={context} disabled={!!uploadedPhoto} onDeselect={()=>setSelectedGraphicItem(null)} view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
             selected={graphic&&selectedGraphicItem} onFlip={editSelected} onReset={()=>editSelected()}>{editable=>preview(editable,true)}</FullscreenEditor>}/>
         </div>
       </section>

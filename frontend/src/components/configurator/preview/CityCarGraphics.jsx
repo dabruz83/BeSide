@@ -1,3 +1,4 @@
+import {graphicForView} from '../data/graphicViewSync';
 import {useRafState} from '../hooks/useRafState';
 import {GRAPHIC_PRESETS} from '../data/cityCarRenderAssets';
 import {updateGraphic} from '../data/graphicCollection';
@@ -122,7 +123,8 @@ function SingleCarGraphics({layer,viewBox,view,width,height,editable=false,onGra
 export function CityCarGraphics(props){
  const items=props.layer.graphic.items;
  if(!Array.isArray(items))return <SingleCarGraphics {...props}/>;
- return <ArtworkGestureScope>{items.map(item=>{
+ return <ArtworkGestureScope>{items.map(record=>{
+  const item=graphicForView(record,props.view);
   const preset=GRAPHIC_PRESETS.find(p=>p.id===item.preset),kind=item.kind||'motif';
   const layer={...props.layer,graphic:item,motifPreset:preset,motif:preset?.views[props.view]||null};
   return <SingleCarGraphics key={item.id} {...props} ownerId={item.id} layer={layer}

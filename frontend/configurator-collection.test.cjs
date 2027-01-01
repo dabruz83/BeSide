@@ -34,3 +34,24 @@ test('crop preserves geometry and validates four sides; axis transform and refle
  const t=boundedTransform({scaleX:Infinity,scaleY:-1,crop:{left:.9,right:.9}});assert.equal(t.scaleX,1);assert.equal(t.scaleY,.2);assert.ok(t.crop.left+t.crop.right<=.950001);
  const p={x:3550,y:2740,scale:1,rotation:12,scaleX:2,scaleY:.5};assert.deepEqual(graphicCanvasPoint('front',p,{x:0,y:0},'station_wagon','motif'),{x:p.x,y:p.y});
 });
+test('new layers follow source perspective, detach on opposite edits and realign without losing legacy views',async()=>{
+ const {syncGraphicViews,graphicForView}=await load('data/graphicViewSync.js'),{graphicCollection,updateGraphic}=await load('data/graphicCollection.js');
+ const {graphicPlacement}=await load('data/graphicPlacement.js');
+ for(const vehicle of ['city_car','suv','station_wagon','minibus','commercial_compact','commercial_large','commercial_flatbed']){
+  const commercial=vehicle.startsWith('commercial'),field=commercial?'placements':'layout';
+  let g=syncGraphicViews(graphicCollection([{id:'one',kind:'motif',preset:'montagne',hex:'#123456',...(commercial?{layout:'geo'}:{})}]),null,'front',vehicle);
+  assert.equal(g.items[0].viewSync.independent,false);
+  const p=commercial?{x:20,y:30,scale:1,rotation:23}:graphicPlacement(g.items[0],'front','motif',vehicle);
+  const next={...p,rotation:23,scaleX:1.6,scaleY:.8,crop:{left:.1}};
+  g=syncGraphicViews(updateGraphic(g,'one',{[field]:{...g.items[0][field],front:{motif:next}}}),g,'front',vehicle);
+  assert.equal(g.items[0][field].rear.motif.rotation,23);assert.equal(g.items[0][field].rear.motif.crop.left,.1);
+  const front=JSON.stringify(g.items[0][field].front);
+  g=syncGraphicViews(updateGraphic(g,'one',{[field]:{...g.items[0][field],rear:{motif:{...next,rotation:42}}},hex:'#AA0000'}),g,'rear',vehicle);
+  assert.equal(g.items[0].viewSync.independent,true);assert.equal(JSON.stringify(g.items[0][field].front),front);
+  assert.equal(graphicForView(g.items[0],'front').hex,'#123456');assert.equal(graphicForView(g.items[0],'rear').hex,'#AA0000');
+  g=syncGraphicViews(g,g,'rear',vehicle,'one');assert.equal(g.items[0].viewSync.independent,false);assert.equal(g.items[0][field].front.motif.rotation,42);assert.equal(graphicForView(g.items[0],'front').hex,'#AA0000');
+  assert.deepEqual(JSON.parse(JSON.stringify(g)),g);
+ }
+ const legacy={preset:'montagne',hex:'#123456',layout:{front:{motif:{rotation:10}},rear:{motif:{rotation:70}}}};
+ assert.equal(syncGraphicViews({...legacy,hex:'#654321'},legacy,'front','suv').items[0].layout.rear.motif.rotation,70);
+});

@@ -345,5 +345,103 @@
       "compressed_bytes": 63754,
       "rgba_bytes": 15360000
     }
+  ],
+  "uxFollowup12": [
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 18,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 18,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 0
+    }
   ]
 }

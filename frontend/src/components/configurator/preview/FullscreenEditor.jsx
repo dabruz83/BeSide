@@ -1,17 +1,12 @@
+import {PreviewToolbar} from '../ui/PreviewToolbar';
 import {useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {FlipHorizontal2, FlipVertical2, Hand, Maximize2, Minimize2, Minus, Plus, RotateCcw} from 'lucide-react';
+import {Maximize2} from 'lucide-react';
 import {usePreviewNavigation} from '../hooks/usePreviewNavigation';
-
-const tool = 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl text-sm font-semibold hover:bg-white/15 disabled:opacity-35';
-
-function Tool({label, children, ...props}) {
-  return <button type="button" className={tool} aria-label={label} title={label} {...props}>{children}</button>;
-}
 
 // A modal in the top layer also works on iPhone without Element.requestFullscreen.
 // The camera belongs to this viewport. Artwork and selections stay in the parent.
-function EditorDialog({view, onViewChange, selected, onDeselect, onFlip, onReset, onExit, children}) {
+function EditorDialog({view, onViewChange, selected, onDeselect, onFlip, onReset, onExit, context, children}) {
   const dialog = useRef(null);
   const [panOnly,setPanOnly] = useState(false);
   const {viewport, handlers, camera, reset, zoomBy} = usePreviewNavigation(view,panOnly?undefined:onDeselect);
@@ -40,28 +35,9 @@ function EditorDialog({view, onViewChange, selected, onDeselect, onFlip, onReset
           {children(!panOnly)}
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-evenly gap-x-2 px-1 py-1">
-        <div className="flex rounded-xl bg-white/10">
-          {['front','rear'].map(v=><button type="button" key={v} aria-pressed={view===v}
-            className={tool+' px-2 aria-pressed:bg-[#E0B840] aria-pressed:text-black'}
-            onClick={()=>onViewChange(v)}>{v==='front'?'Anteriore':'Posteriore'}</button>)}
-        </div>
-        <div className="flex">
-          <Tool label="Riduci zoom" disabled={camera.zoom<=1} onClick={()=>zoomBy(-.5)}><Minus size={20}/></Tool>
-          <Tool label="Ripristina zoom" onClick={reset}>{Math.round(camera.zoom*100)}%</Tool>
-          <Tool label="Aumenta zoom" disabled={camera.zoom>=5} onClick={()=>zoomBy(.5)}><Plus size={20}/></Tool>
-        </div>
-        <div className="flex">
-          <Tool label="Sposta inquadratura" aria-pressed={panOnly} onClick={()=>setPanOnly(v=>!v)}>
-            <Hand size={21} color={panOnly?'#E0B840':'currentColor'}/>
-          </Tool>
-          <Tool label="Rifletti orizzontalmente" disabled={panOnly||!selected} onClick={()=>onFlip('flipX')}><FlipHorizontal2 size={21}/></Tool>
-          <Tool label="Rifletti verticalmente" disabled={panOnly||!selected} onClick={()=>onFlip('flipY')}><FlipVertical2 size={21}/></Tool>
-          <Tool label="Ripristina elemento" disabled={panOnly||!selected} onClick={onReset}><RotateCcw size={20}/></Tool>
-        </div>
-        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#E0B840] px-3 text-sm font-bold text-black"
-          onClick={onExit}><Minimize2 size={18}/>Esci</button>
-      </div>
+      <PreviewToolbar fullscreenMode view={view} onViewChange={onViewChange} selected={selected} onFlip={onFlip} onResetItem={onReset} onExit={onExit}
+        zoom={camera.zoom} onZoom={reset} onZoomBy={zoomBy} panOnly={panOnly} onPan={()=>setPanOnly(v=>!v)} context={!panOnly&&context}/>
+
     </dialog>,document.body
   );
 }

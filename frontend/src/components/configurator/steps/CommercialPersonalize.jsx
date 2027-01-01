@@ -1,3 +1,5 @@
+import {GraphicContextToolbar} from '../ui/GraphicContextToolbar';
+import {syncGraphicViews} from '../data/graphicViewSync';
 import {GraphicCollectionPanel} from '../ui/GraphicCollectionPanel';
 import {GraphicColorPicker} from '../ui/GraphicColorPicker';
 import {PreviewToolbar} from '../ui/PreviewToolbar';
@@ -30,13 +32,15 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
   const graphic=selections.graphics;
   const navigation=usePreviewNavigation(view,()=>setSelected(null)), {camera}=navigation;
   const [uploadError,setUploadError]=useState('');
-  const changeGraphic=patch=>onSelect('graphics',{id:'graphics',label:'Grafica personalizzata',...graphic,...patch});
+  const saveGraphic=(g,realignId)=>{onSelect('graphics',syncGraphicViews(g,graphic,view,vehicle,realignId));if(!Array.isArray(graphic?.items)&&selected)setSelected('legacy-'+(selected==='rearMotif'?'motif::rearMotif':selected==='rearContacts'?'contacts::rearContacts':selected));};
+  const changeGraphic=patch=>saveGraphic({id:'graphics',label:'Grafica personalizzata',...graphic,...patch});
+  const context=<GraphicContextToolbar graphic={graphic} selected={selected} vehicle={vehicle} view={view} onChange={saveGraphic} onRealign={id=>saveGraphic(graphic,id)}/>;
   const adjustSelected=fn=>{if(!selected)return;
-    if(Array.isArray(graphic?.items)){const [id,part]=selected.split('::'),item=graphic.items.find(i=>i.id===id);if(!item)return;const key=part||item.kind,p=commercialPlacement(vehicle,item,view,key);onSelect('graphics',updateGraphic(graphic,id,{placements:{...item.placements,[view]:{...item.placements?.[view],[key]:fn(p)}}},true));return;}
+    if(Array.isArray(graphic?.items)){const [id,part]=selected.split('::'),item=graphic.items.find(i=>i.id===id);if(!item)return;const key=part||item.kind,p=commercialPlacement(vehicle,item,view,key);saveGraphic(updateGraphic(graphic,id,{placements:{...item.placements,[view]:{...item.placements?.[view],[key]:fn(p)}}},true));return;}
     const p=commercialPlacement(vehicle,graphic,view,selected);changeGraphic({placements:{...graphic?.placements,[view]:{...graphic?.placements?.[view],[selected]:fn(p)}}});};
   const resetSelected=()=>{
     if(!selected)return;
-    if(Array.isArray(graphic?.items)){const [id,part]=selected.split('::'),item=graphic.items.find(i=>i.id===id);if(!item)return;const positions={...item.placements?.[view]};delete positions[part||item.kind];onSelect('graphics',updateGraphic(graphic,id,{placements:{...item.placements,[view]:positions}},true));return;}
+    if(Array.isArray(graphic?.items)){const [id,part]=selected.split('::'),item=graphic.items.find(i=>i.id===id);if(!item)return;const positions={...item.placements?.[view]};delete positions[part||item.kind];saveGraphic(updateGraphic(graphic,id,{placements:{...item.placements,[view]:positions}},true));return;}
     const positions={...graphic?.placements?.[view]};
     delete positions[selected];
     changeGraphic({placements:{...graphic?.placements,[view]:positions}});
@@ -56,11 +60,11 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
       <div ref={navigation.viewport} className="wrap-preview-image relative w-full min-w-0 aspect-[4/3] lg:aspect-[16/10] overflow-hidden" style={{touchAction:compare?'auto':'none',userSelect:'none',WebkitTouchCallout:'none'}} {...(!compare?navigation.handlers:{})}>{photo?<img src={photo} alt="Foto caricata del veicolo" className="h-full w-full object-contain"/>:compare&&(wrap||graphic)?<BeforeAfterSlider before={before} after={after}/>:after}</div>
       <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={choosePhoto}/>
       {uploadError&&<p role="alert" className="text-xs text-red-600">{uploadError}</p>}
-      <PreviewToolbar onPhoto={()=>photoInput.current?.click()} hasPhoto={!!photo} onClearPhoto={()=>setPhoto(null)} view={view} onViewChange={changeView} compare={compare} onCompare={()=>setCompare(v=>!v)} canCompare={!photo&&(!!wrap||!!graphic)}
+      <PreviewToolbar context={panel!=='wrap'&&!compare&&!photo&&context} onPhoto={()=>photoInput.current?.click()} hasPhoto={!!photo} onClearPhoto={()=>setPhoto(null)} view={view} onViewChange={changeView} compare={compare} onCompare={()=>setCompare(v=>!v)} canCompare={!photo&&(!!wrap||!!graphic)}
         zoom={camera.zoom} onZoom={navigation.toggleZoom} canZoom={!compare&&!photo} selected={panel!=='wrap'&&!compare&&!photo&&selected}
         onFlip={axis=>adjustSelected(p=>({...p,[axis]:!p[axis]}))} onResetItem={resetSelected}
         onResetAll={()=>{if(window.confirm('Rimuovere tutte le personalizzazioni?')){onResetAll();setSelected(null);navigation.reset();setCompare(false);}}}
-        fullscreen={<FullscreenEditor disabled={!!photo} onDeselect={()=>setSelected(null)} view={view} onViewChange={changeView} selected={graphic&&selected}
+        fullscreen={<FullscreenEditor context={context} disabled={!!photo} onDeselect={()=>setSelected(null)} view={view} onViewChange={changeView} selected={graphic&&selected}
           onFlip={axis=>adjustSelected(p=>({...p,[axis]:!p[axis]}))} onReset={resetSelected}>{preview}</FullscreenEditor>}/>
     </section>
     <aside className="space-y-4 rounded-xl border border-[#2A2A3E] bg-[#13131F] p-4 text-white">
@@ -78,7 +82,7 @@ export function CommercialPersonalize({vehicle,assets,baseColor,view,onViewChang
         <p className="text-xs text-[#AAA]">Colori indicativi. {vehicle==='commercial_flatbed'?'Solo cabina.':''}</p>
       </section>}
       {panel!=='wrap'&&<GraphicCollectionPanel initialKind={panel==='logo'?'logo':panel==='contacts'?'contacts':'motif'} selection={graphic} view={view} vehicle={vehicle} selectedItem={selected} onSelectItem={setSelected}
-        onChange={g=>onSelect('graphics',g)} onRemove={()=>{onReset('graphics');setSelected(null);}}/>}
+        onChange={saveGraphic} onRemove={()=>{onReset('graphics');setSelected(null);}}/>}
     </aside>
   </div>;
 }
