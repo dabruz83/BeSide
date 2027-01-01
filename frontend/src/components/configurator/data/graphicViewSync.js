@@ -1,3 +1,5 @@
+import {mapBodySurface} from './bodySurfaceMapping';
+import {commercialPlacement,COMMERCIAL_GRAPHIC_PROFILES,commercialPlane} from './commercialGraphicProfiles';
 import {graphicItems,graphicCollection} from './graphicCollection';
 import {graphicPlacement,graphicPlane} from './graphicPlacement';
 const styles=['hex','primary','secondary','ink','colorize'];
@@ -20,12 +22,18 @@ export function syncGraphicViews(next,previous,view,vehicle,realignId){
   let result={...item,viewSync:sync,viewStyle:style};
   if(!sync.independent&&(sync.source===view||realignId===item.id)){
    style[other]={...style[view]};
-   if(commercial)result.placements={...item.placements,[other]:{...item.placements?.[other],...item.placements?.[view]}};
-   else {
-    const kind=item.kind,p=graphicPlacement(item,view,kind,vehicle),seed={...item,layout:undefined},a=graphicPlacement(seed,view,kind,vehicle),b=graphicPlacement(seed,other,kind,vehicle);
-    const [aa,ab,ac,ad]=graphicPlane(view,a,vehicle,kind).matrix,[ba,bb,bc,bd]=graphicPlane(other,b,vehicle,kind).matrix,det=aa*ad-ab*ac;
-    const dx=p.x-a.x,dy=p.y-a.y,lx=(ad*dx-ac*dy)/det,ly=(-ab*dx+aa*dy)/det;
-    result.layout={...item.layout,[other]:{...item.layout?.[other],[kind]:{...p,x:b.x+ba*lx+bc*ly,y:b.y+bb*lx+bd*ly}}};
+   if(commercial){
+    const profile=COMMERCIAL_GRAPHIC_PROFILES[vehicle],positions={...item.placements?.[other]};
+    for(const key of [item.kind]){
+     const origin=profile[view][key],target=profile[other][key];if(!origin||!target)continue;
+     const p=commercialPlacement(vehicle,item,view,key),mapped=mapBodySurface(vehicle,view,{...p,x:origin[0]+p.x,y:origin[1]+p.y},commercialPlane(p,origin[2]));
+     positions[key]={...mapped,x:mapped.x-target[0],y:mapped.y-target[1]};
+    }
+    result.placements={...item.placements,[other]:positions};
+   }else{
+    const kind=item.kind,p=graphicPlacement(item,view,kind,vehicle),plane=graphicPlane(view,p,vehicle,kind);
+    // Do not reinterpret a hood, roof or tailgate position as opposite doors.
+    if(plane.name==='fiancata')result.layout={...item.layout,[other]:{...item.layout?.[other],[kind]:mapBodySurface(vehicle,view,p,plane.matrix)}};
    }
   }
   return result;

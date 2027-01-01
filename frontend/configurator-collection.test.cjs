@@ -55,3 +55,29 @@ test('new layers follow source perspective, detach on opposite edits and realign
  const legacy={preset:'montagne',hex:'#123456',layout:{front:{motif:{rotation:10}},rear:{motif:{rotation:70}}}};
  assert.equal(syncGraphicViews({...legacy,hex:'#654321'},legacy,'front','suv').items[0].layout.rear.motif.rotation,70);
 });
+test('anatomical mapping is bidirectional and preserves normalized footprint, crop and independent views on all vehicles',async()=>{
+ const {BODY_SURFACES,surfacePoint,surfaceCoordinates,mapBodySurface,surfaceBasis,inverse,multiply}=await load('data/bodySurfaceMapping.js');
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+ for(const [vehicle,frames] of Object.entries(BODY_SURFACES))for(const view of ['front','rear'])for(const u of [.15,.5,.85]){
+  const other=view==='front'?'rear':'front',point=surfacePoint(frames[view],u,.78),p={...point,scale:1.2,scaleX:1.3,scaleY:.8,rotation:23,crop:{left:.1,right:.2,top:.05},flipX:true};
+  const plane=[.6,-.04,.01,.58],mapped=mapBodySurface(vehicle,view,p,plane),uv=surfaceCoordinates(frames[other],mapped);
+  near(uv.u,1-u);near(uv.v,.78);assert.deepEqual(mapped.crop,p.crop);assert.equal(mapped.rotation,23);assert.equal(mapped.scaleX,1.3);assert.equal(mapped.flipX,true);
+  const sourceLocal=multiply(inverse(surfaceBasis(frames[view])),plane),targetLocal=multiply(inverse(surfaceBasis(frames[other])),mapped.surfaceProjection);
+  sourceLocal.forEach((v,i)=>near(v,targetLocal[i]));
+  const back=mapBodySurface(vehicle,other,mapped,mapped.surfaceProjection);near(back.x,p.x);near(back.y,p.y);back.surfaceProjection.forEach((v,i)=>near(v,plane[i]));
+ }
+ // Regression: a low stripe inside the station-wagon arch gap stays inside it.
+ for(const view of ['front','rear']){
+  const frame=BODY_SURFACES.station_wagon[view],other=BODY_SURFACES.station_wagon[view==='front'?'rear':'front'];
+  const source={...surfacePoint(frame,.3,.85),scale:1,rotation:0};
+  const p=mapBodySurface('station_wagon',view,source,[.5,0,0,.5]);
+  assert.ok(p.x>other[0]&&p.x<other[2]);
+  for(const x of [-150,150]){const uv=surfaceCoordinates(other,{x:p.x+p.surfaceProjection[0]*x,y:p.y+p.surfaceProjection[1]*x});assert.ok(uv.u>0&&uv.u<1);}
+ }
+});
+test('side calibration never replaces the existing hood or roof plane',async()=>{
+ const {graphicPlane}=await load('data/graphicPlacement.js');
+ for(const [vehicle,p] of [['station_wagon',{x:1600,y:2300}],['suv',{x:1800,y:2150}],['city_car',{x:2500,y:2500}],['minibus',{x:1500,y:1400}]]){
+  const base=graphicPlane('front',p,vehicle,'motif');assert.equal(base.name,'cofano');assert.deepEqual(graphicPlane('front',{...p,surfaceProjection:[.5,0,0,.5]},vehicle,'motif'),base);
+ }
+});

@@ -5,7 +5,7 @@ import {ArtworkHitArea} from './ArtworkHitArea';
 import {CommercialGeo} from './CommercialGeo';
 import {useState,useRef,useId} from 'react';
 import {commercialMask} from '../data/commercialAssets';
-import {COMMERCIAL_GRAPHIC_PROFILES,commercialPlacement,seamClips,edgeColor} from '../data/commercialGraphicProfiles';
+import {COMMERCIAL_GRAPHIC_PROFILES,commercialPlacement,commercialPlane,seamClips,edgeColor} from '../data/commercialGraphicProfiles';
 import {useArtworkTouch,ArtworkGestureScope} from '../hooks/useArtworkTouch';
 const fields=[['phone','Telefono'],['email','Email'],['website','Sito web'],['address','Indirizzo']];
 const safeColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
@@ -27,7 +27,7 @@ function SingleCommercialArtwork({vehicle,graphic:g,view,editable=false,selected
     clamp:p=>({...p,x:Math.max(-1200,Math.min(1200,p.x)),y:Math.max(-700,Math.min(700,p.y)),scale:Math.max(.2,Math.min(4,p.scale))}),
     select:setSelected,onDraft:setDraft,onCommit:commit});
   if(!g)return null;
-  const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) rotate(${angle+p.rotation}) scale(${p.scale}) scale(${p.scaleX||1} ${p.scaleY||1}) scale(${p.flipX?-1:1} ${p.flipY?-1:1}) ${k==='rearContacts'?'skewY(2) scale(.92 1)':(['logo','company','activity','contacts'].includes(k)?`skewY(${rear?-3:3}) scale(.94 1)`:'')}`;};
+  const transform=(k,x,y,angle=0)=>{const p=posFor(k);return `translate(${x+p.x} ${y+p.y}) matrix(${commercialPlane(p,angle).join(' ')} 0 0) rotate(${p.rotation}) scale(${p.scale}) scale(${p.scaleX||1} ${p.scaleY||1}) scale(${p.flipX?-1:1} ${p.flipY?-1:1}) ${k==='rearContacts'?'skewY(2) scale(.92 1)':(['logo','company','activity','contacts'].includes(k)?`skewY(${rear?-3:3}) scale(.94 1)`:'')}`;};
   const contacts=fields.filter(([k])=>g[k]);
   const hitAreas=[];
   const addArea=(k,x,y,w,h,angle=0)=>hitAreas.push({k,x,y,w,h,angle,bounds:{x:k==='contacts'||k==='rearContacts'?0:-w/2,y:k==='contacts'||k==='rearContacts'?-10:-h/2,width:w,height:h}});

@@ -1,3 +1,4 @@
+import {validProjection} from './bodySurfaceMapping';
 import {boundedTransform} from './graphicCollection';
 import {defaultMotifPlacement} from './graphicMotifs';
 // Calibrated to the two approved 9000×5500 reference photographs.
@@ -27,7 +28,7 @@ export function isFrontHoodPoint({x,y}){
 }
 export function clampPlacement(p,view='front',vehicle='city_car'){
   const limits=vehicle==='minibus'?[650,4150,500,2060]:vehicle==='station_wagon'?[730,4930,1600,3200]:vehicle==='suv'?[850,4850,1410,3230]:view==='rear'?[1250,7630,1580,3710]:[1390,7780,1510,3720];
-  return {...(['scaleX','scaleY','lockAspect','crop'].some(k=>p[k]!==undefined)?boundedTransform(p):{}),x:Math.round(clamp(finite(p.x,vehicle==='minibus'?3000:vehicle==='station_wagon'?3550:vehicle==='suv'?3650:5650),limits[0],limits[1])),
+  return {...(validProjection(p.surfaceProjection)?{surfaceProjection:p.surfaceProjection}:{}),...(['scaleX','scaleY','lockAspect','crop'].some(k=>p[k]!==undefined)?boundedTransform(p):{}),x:Math.round(clamp(finite(p.x,vehicle==='minibus'?3000:vehicle==='station_wagon'?3550:vehicle==='suv'?3650:5650),limits[0],limits[1])),
     y:Math.round(clamp(finite(p.y,vehicle==='minibus'?1550:['suv','station_wagon'].includes(vehicle)?2450:2790),limits[2],limits[3])),
     scale:Math.round(clamp(finite(p.scale,1),.35,2.7)*100)/100,
     rotation:Math.round(normalizeRotation(p.rotation)),...(p.flipX===true?{flipX:true}:{}),...(p.flipY===true?{flipY:true}:{})};
@@ -76,7 +77,11 @@ function stationPlane(view,{x,y},item){
  else if(view==='rear'&&x<2100){name='portellone';matrix=[.86,.035,-.11,.94];}
  return {name,matrix:matrix.map(n=>n*4800/8600)};
 }
-export function graphicPlane(view,{x,y},vehicle='city_car',item){
+export function graphicPlane(view,position,vehicle='city_car',item){
+ const plane=surfacePlane(view,position,vehicle,item);
+ return plane.name==='fiancata'&&validProjection(position.surfaceProjection)?{...plane,matrix:position.surfaceProjection}:plane;
+}
+function surfacePlane(view,{x,y},vehicle='city_car',item){
   if(vehicle==='minibus'){
     let name='fiancata',matrix=view==='front'?[.94,-.075,.015,.98]:[.96,-.035,.045,.98];
     if(y<610){name='tetto';matrix=[.86,-.015,view==='front'?-.42:.37,.27];}

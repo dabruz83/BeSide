@@ -1,3 +1,4 @@
+import {validProjection,inverse} from './bodySurfaceMapping';
 import {boundedTransform} from './graphicCollection';
 import {geoColorAt} from './commercialGeo';
 // Coordinates are calibrated against the approved transparent 2048×1251 assets,
@@ -47,9 +48,10 @@ export function seamClips(points){
 }
 export function edgeColor(layout,pos,y,profile){
   const [cx,cy,a]=profile.rear.motif;
-  const angle=(a+pos.rotation)*Math.PI/180,dx=sideSeamX(profile.rear.seam,y)-cx-pos.x,dy=y-cy-pos.y;
-  const x=200+(dx*Math.cos(angle)+dy*Math.sin(angle))/(pos.scale*(pos.scaleX||1))*(pos.flipX?-1:1);
-  const v=200+(-dx*Math.sin(angle)+dy*Math.cos(angle))/(pos.scale*(pos.scaleY||1))*(pos.flipY?-1:1);
+  const angle=pos.rotation*Math.PI/180,dx=sideSeamX(profile.rear.seam,y)-cx-pos.x,dy=y-cy-pos.y;
+  const m=inverse(commercialPlane(pos,a)),px=m[0]*dx+m[2]*dy,py=m[1]*dx+m[3]*dy;
+  const x=200+(px*Math.cos(angle)+py*Math.sin(angle))/(pos.scale*(pos.scaleX||1))*(pos.flipX?-1:1);
+  const v=200+(-px*Math.sin(angle)+py*Math.cos(angle))/(pos.scale*(pos.scaleY||1))*(pos.flipY?-1:1);
   const crop=boundedTransform(pos).crop;
   if(x<400*crop.left||x>400*(1-crop.right)||v<400*crop.top||v>400*(1-crop.bottom))return null;
   if(layout==='diagonal'||layout==='half'){const b=layout==='diagonal'?85+155*v/400:100+80*v/400,w=layout==='diagonal'?15:10;return x<=b?'p':x<=b+w?'q':null;}
@@ -58,3 +60,5 @@ export function edgeColor(layout,pos,y,profile){
   if(layout==='wave'){const t=(-300+Math.sqrt(90000+400*x))/200,b=100+460*t-380*t*t;return Math.abs(v-b)<=6?'q':v>b?'p':null;}
   return null;
 }
+
+export function commercialPlane(p,angle=0){if(validProjection(p.surfaceProjection))return p.surfaceProjection;const a=angle*Math.PI/180;return [Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a)];}
