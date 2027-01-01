@@ -40,7 +40,7 @@ export function getStationWrapOverlays(selections={},view){
  const graphic=selections.graphics&&buildStationGraphic(selections.graphics);
  if(graphic){
    const motifPreset=STATION_GRAPHIC_PRESETS.find(p=>p.id===graphic.preset),motif=motifPreset?.views[view];
-   if(motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'station_wagon',graphic,motif,motifPreset,mask:STATION_MASKS.full_wrap[view],source:STATION_REFERENCE[view]});
+   if(graphic.items?.length||motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'station_wagon',graphic,motif,motifPreset,mask:STATION_MASKS.full_wrap[view],source:STATION_REFERENCE[view]});
  }
  return layers.filter(Boolean);
 }

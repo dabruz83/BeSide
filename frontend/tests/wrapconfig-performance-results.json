@@ -1,0 +1,349 @@
+{
+  "environment": "WebKit 2413, macOS, mobile emulation 390x844 DPR 2; not a physical iPhone",
+  "baselineCommit": "71909400333a2a954193ff462c6976da832b2f7b",
+  "method": "SUV and station wagon; normal/fullscreen; zoom 100%/500%; 100 RAF frames, three synthetic pointer moves per frame. Production React bundle. 12-item stress uses text graphics. canvasBytes counts active DOM canvas backing stores, excludes shared masks and total browser memory.",
+  "baseline": [
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 1,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 100,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 5,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 5
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 1,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 101,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 5,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 101,
+      "drawMs": 4
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 1,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 100,
+      "drawMs": 3
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 5,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 3
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 1,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 101,
+      "drawMs": 5
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 5,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 100,
+      "drawMs": 7
+    }
+  ],
+  "after": [
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 1,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 5,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 18,
+      "over33": 0,
+      "draws": 88,
+      "drawMs": 3
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 1,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 5,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 92,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 1,
+      "count": 1,
+      "canvasBytes": 224680,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 5,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 88,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 1,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 16,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 5,
+      "count": 1,
+      "canvasBytes": 280440,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 92,
+      "drawMs": 1
+    }
+  ],
+  "after12": [
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 18,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "suv",
+      "full": false,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 17,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "suv",
+      "full": true,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 1
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": false,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 2
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 1,
+      "count": 12,
+      "canvasBytes": 2509568,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 99,
+      "drawMs": 0
+    },
+    {
+      "vehicle": "station_wagon",
+      "full": true,
+      "zoom": 5,
+      "count": 12,
+      "canvasBytes": 2435040,
+      "p50": 17,
+      "p95": 19,
+      "over33": 0,
+      "draws": 89,
+      "drawMs": 1
+    }
+  ],
+  "assets": [
+    {
+      "vehicle": "suv",
+      "asset": "base/bianco-front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 117572,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "suv",
+      "asset": "masks/full-wrap/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 35948,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "suv",
+      "asset": "reference/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 119132,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "suv",
+      "asset": "shadows/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 55902,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "station-wagon",
+      "asset": "base/bianco-front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 144780,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "station-wagon",
+      "asset": "masks/full-wrap/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 45708,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "station-wagon",
+      "asset": "reference/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 144682,
+      "rgba_bytes": 15360000
+    },
+    {
+      "vehicle": "station-wagon",
+      "asset": "shadows/front.webp",
+      "width": 2400,
+      "height": 1600,
+      "compressed_bytes": 63754,
+      "rgba_bytes": 15360000
+    }
+  ]
+}

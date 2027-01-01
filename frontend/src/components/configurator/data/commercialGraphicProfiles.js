@@ -1,3 +1,4 @@
+import {boundedTransform} from './graphicCollection';
 import {geoColorAt} from './commercialGeo';
 // Coordinates are calibrated against the approved transparent 2048×1251 assets,
 // in the editor's 1600×977 coordinate space. Full-wrap masks remain separate.
@@ -27,7 +28,8 @@ export const GRAPHIC_FRAME={width:1600,height:977};
 export function commercialPlacement(vehicle,graphic,view,key){
   const profile=COMMERCIAL_GRAPHIC_PROFILES[vehicle];
   const scale=key==='motif'?profile.sideScale:key==='rearMotif'?(graphic?.rearLayout==='continuation'?1:profile.tailScale):1;
-  return {x:0,y:0,scale,rotation:0,...graphic?.placements?.[view]?.[key]};
+  const p={x:0,y:0,scale,rotation:0,...graphic?.placements?.[view]?.[key]};
+  return {...p,...boundedTransform(p)};
 }
 export function sideSeamX(points,y){
   for(let i=1;i<points.length;i++){
@@ -46,9 +48,10 @@ export function seamClips(points){
 export function edgeColor(layout,pos,y,profile){
   const [cx,cy,a]=profile.rear.motif;
   const angle=(a+pos.rotation)*Math.PI/180,dx=sideSeamX(profile.rear.seam,y)-cx-pos.x,dy=y-cy-pos.y;
-  const x=200+(dx*Math.cos(angle)+dy*Math.sin(angle))/pos.scale*(pos.flipX?-1:1);
-  const v=200+(-dx*Math.sin(angle)+dy*Math.cos(angle))/pos.scale*(pos.flipY?-1:1);
-  if(x<0||x>400||v<0||v>400)return null;
+  const x=200+(dx*Math.cos(angle)+dy*Math.sin(angle))/(pos.scale*(pos.scaleX||1))*(pos.flipX?-1:1);
+  const v=200+(-dx*Math.sin(angle)+dy*Math.cos(angle))/(pos.scale*(pos.scaleY||1))*(pos.flipY?-1:1);
+  const crop=boundedTransform(pos).crop;
+  if(x<400*crop.left||x>400*(1-crop.right)||v<400*crop.top||v>400*(1-crop.bottom))return null;
   if(layout==='diagonal'||layout==='half'){const b=layout==='diagonal'?85+155*v/400:100+80*v/400,w=layout==='diagonal'?15:10;return x<=b?'p':x<=b+w?'q':null;}
   if(layout==='lower')return v>=245?'p':v>=235?'q':null;
   if(layout==='geo')return geoColorAt(x,v);

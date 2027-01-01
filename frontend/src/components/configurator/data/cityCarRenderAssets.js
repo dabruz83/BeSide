@@ -1,3 +1,4 @@
+import {graphicCollection} from './graphicCollection';
 import {MOTIF_PRESETS,canonicalMotifId} from './graphicMotifs';
 import { getFilmMaterial } from './filmMaterials';
 import { TINTING_FARI } from './tinting';
@@ -39,6 +40,10 @@ export const CITY_CAR_GRAPHICS = [
 export const GRAPHIC_PRESETS = MOTIF_PRESETS;
 export const DEFAULT_CITY_GRAPHIC={preset:'',hex:'#151515',text:'',logo:null,positionX:0,positionY:0,scale:1};
 export function buildCityGraphic(selection={},presets=GRAPHIC_PRESETS,vehicle='city_car') {
+  if(Array.isArray(selection.items)){
+    const items=selection.items.map(item=>{const built=buildCityGraphic({...item,items:undefined},presets,vehicle);return built?{...built,id:item.id,kind:item.kind}:null;}).filter(Boolean);
+    return items.length?graphicCollection(items,selection):null;
+  }
   const g={...DEFAULT_CITY_GRAPHIC,...selection};
   if(!g.logo?.data||g.logo.data.length>160000||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(g.logo.data))g.logo=null;
   if(!/^#[0-9a-f]{6}$/i.test(g.hex))g.hex=DEFAULT_CITY_GRAPHIC.hex;
@@ -58,7 +63,7 @@ export function getCityGraphicOverlay(selection,view) {
   const g=buildCityGraphic(selection);
   if(!g)return null;
   const preset=GRAPHIC_PRESETS.find(p=>p.id===g.preset);
-  if(!preset?.views[view]&&!g.text&&!g.logo)return null;
+  if(!g.items?.length&&!preset?.views[view]&&!g.text&&!g.logo)return null;
   return {type:'city-graphic',graphic:g,motif:typeof preset?.views[view]==='string'?preset.views[view]:null,
     motifPreset:preset,mask:CITY_CAR_MASKS.full_wrap[view],source:CITY_CAR_WHITE_BASE[view]};
 }

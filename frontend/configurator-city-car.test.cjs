@@ -422,7 +422,8 @@ test('Base color and personalization share a neutral floor continuation and one 
   for (const file of ['WrapConfigurator.jsx','steps/Personalize.jsx']) {
     const source=fs.readFileSync(path.join(root,file),'utf8');
     assert.match(source,/style=\{[^\n]*previewFloorStyle\(/);
-    assert.equal((source.match(/\$\{(?:isBaseColorStep \? )?PREVIEW_TOOL_DIVIDER/g)||[]).length,1);
+    if(file==='WrapConfigurator.jsx')assert.equal((source.match(/\$\{(?:isBaseColorStep \? )?PREVIEW_TOOL_DIVIDER/g)||[]).length,1);
+    else {assert.equal((source.match(/<PreviewToolbar /g)||[]).length,1);const toolbar=fs.readFileSync(path.join(root,'ui/PreviewToolbar.jsx'),'utf8');assert.match(toolbar,/grid-cols-5 grid-rows-2/);assert.match(toolbar,/bg-transparent/);}
   }
 });
 

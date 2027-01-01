@@ -1,3 +1,4 @@
+import {GraphicColorPicker} from './GraphicColorPicker';
 import {graphicPlacement,withGraphicPlacement} from '../data/graphicPlacement';
 import {withoutMotifPlacement} from '../data/graphicMotifs';
 import {useRef,useState} from 'react';
@@ -7,7 +8,7 @@ import {graphicPresetsForVehicle,buildVehicleGraphic} from '../data/vehicleRende
 const field='w-full rounded-lg border border-[#444] bg-[#1A1A2E] p-2 text-sm text-white';
 const accepted=['image/png','image/jpeg','image/webp'];
 // Normalize all logos into a bounded raster preview. Never embed raw SVG/HTML.
-async function logoPreview(file) {
+export async function logoPreview(file) {
   if(!accepted.includes(file.type)||file.size>10*1024*1024)throw Error('Scegli un PNG, JPEG o WebP fino a 10 MB.');
   const url=URL.createObjectURL(file);
   try{
@@ -55,7 +56,7 @@ export function CityGraphicPanel({selection,view,onChange,onRemove,vehicle='city
     </label>
     {preset&&<button type="button" onClick={()=>update({layout:withoutMotifPlacement(g,view).layout})} className="text-xs text-[#E0B840]">Ripristina posizione motivo</button>}
     <label className="flex items-center justify-between gap-2 text-xs text-[#AAA]">Colore motivo e scritta
-      <input type="color" value={g.hex} onChange={e=>update({hex:e.target.value})} className="h-9 w-14 rounded border border-[#444] bg-[#1A1A2E]"/>
+      <GraphicColorPicker value={g.hex} onChange={hex=>update({hex})}/>
     </label>
     <label className="block space-y-1 text-xs text-[#AAA]">Scritta personalizzata
       <input className={field} value={g.text} maxLength={40} onChange={e=>update({text:e.target.value})} placeholder="Es. nome azienda"/>

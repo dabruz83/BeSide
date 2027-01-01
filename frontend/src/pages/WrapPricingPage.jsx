@@ -1,3 +1,4 @@
+const graphicAssetIds=r=>{try{return (JSON.parse(r.graphics_configuration||'{}').items||[]).filter(i=>i.logoRef).map(i=>i.logoRef);}catch{return [];}};
 import React, {useEffect, useState} from 'react';
 import axios from 'axios';
 import {API, useAuth} from '@/App';
@@ -17,7 +18,7 @@ export function WrapPricingPage(){
  const [requests,setRequests]=useState([]),[requestsError,setRequestsError]=useState('');
  useEffect(()=>{if(!canReview)return;let active=true;axios.get(API+'/wrap-pricing/requests').then(r=>{if(active)setRequests(r.data);}).catch(()=>{if(active)setRequestsError('Impossibile caricare le richieste.');});return()=>{active=false;};},[canReview,user?.company_id]);
  const review=async id=>{try{await axios.patch(API+'/wrap-pricing/requests/'+encodeURIComponent(id)+'/reviewed');setRequests(items=>items.map(r=>r.request_id===id?{...r,status:'reviewed'}:r));}catch{setRequestsError('Aggiornamento della richiesta non riuscito.');}};
- const downloadLogo=async id=>{try{const r=await axios.get(API+'/wrap-pricing/requests/'+encodeURIComponent(id)+'/graphics-logo',{responseType:'blob'});const url=URL.createObjectURL(r.data);const a=document.createElement('a');a.href=url;a.download='logo-anteprima.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{setRequestsError('Download del logo non riuscito.');}};
+ const downloadLogo=async (id,asset)=>{try{const r=await axios.get(API+'/wrap-pricing/requests/'+encodeURIComponent(id)+(asset?'/graphics-assets/'+encodeURIComponent(asset):'/graphics-logo'),{responseType:'blob'});const url=URL.createObjectURL(r.data);const a=document.createElement('a');a.href=url;a.download='logo-anteprima.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{setRequestsError('Download del logo non riuscito.');}};
  const [data,setData]=useState(null), [draft,setDraft]=useState(blank), [brand,setBrand]=useState(''), [error,setError]=useState(''), [busy,setBusy]=useState(false), [notice,setNotice]=useState('');
  useEffect(()=>{axios.get(API+'/wrap-pricing').then(r=>setData(r.data)).catch(()=>setError('Impossibile caricare il listino'));},[]);
  const change=(k,v)=>setDraft(d=>({...d,[k]:v,...(k==='vehicle'&&!['city','suv','wagon','minivan'].includes(v)&&serviceId(d.service)?.startsWith('full_wrap_accent_')?{service:'Full wrap'}:{})}));
@@ -53,7 +54,8 @@ export function WrapPricingPage(){
  <p>{r.email} · {r.base_color} · Preferenza: {r.booking_date} {r.booking_time}</p>
  <ul className="list-disc pl-5">{r.lines.map(l=><li key={l.service}>{SERVICE_LABELS[l.service]} · {[l.manufacturer,l.series,l.finish,l.color].filter(Boolean).join(' · ')}</li>)}</ul>
  {r.graphics_notes&&<p>Grafica: {r.graphics_notes}</p>}
- {r.has_graphics_logo&&<button type="button" className="underline" onClick={()=>downloadLogo(r.request_id)}>Scarica logo (anteprima)</button>}
+ {r.has_graphics_logo&&!graphicAssetIds(r).length&&<button type="button" className="underline" onClick={()=>downloadLogo(r.request_id)}>Scarica logo (anteprima)</button>}
+ {graphicAssetIds(r).map((id,i)=><button key={id} type="button" className="mr-2 underline" onClick={()=>downloadLogo(r.request_id,id)}>Scarica immagine {i+1}</button>)}
  <div className="flex flex-wrap gap-3"><Link to="/jobs" className="underline">Apri Lavori per preparare il preventivo</Link>{r.status!=='reviewed'&&<button type="button" className={button} onClick={()=>review(r.request_id)}>Prendi in carico</button>}</div>
  </article>)}</section>}
  </main>;

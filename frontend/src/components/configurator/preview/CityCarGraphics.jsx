@@ -1,5 +1,8 @@
+import {useRafState} from '../hooks/useRafState';
+import {GRAPHIC_PRESETS} from '../data/cityCarRenderAssets';
+import {updateGraphic} from '../data/graphicCollection';
 import {ArtworkHitArea} from './ArtworkHitArea';
-import {useArtworkTouch} from '../hooks/useArtworkTouch';
+import {useArtworkTouch,ArtworkGestureScope} from '../hooks/useArtworkTouch';
 import {motifBounds} from '../data/graphicMotifs';
 import {useRef,useState,useLayoutEffect} from 'react';
 import {CarDecals} from './CarDecals';
@@ -7,10 +10,10 @@ import {graphicPlacement,graphicTransform,clampPlacement,withGraphicPlacement,sc
 
 // All graphics remain clipped to the approved painted-body mask.
 // The selection box is separate so it can recover a decal dragged over glass.
-export function CityCarGraphics({layer,viewBox,view,width,height,editable=false,onGraphicChange,selectedItem,onSelectItem}) {
+function SingleCarGraphics({layer,viewBox,view,width,height,editable=false,onGraphicChange,selectedItem,onSelectItem,ownerId}) {
   const {graphic:g,motif,motifPreset,vehicle='city_car'}=layer;
   const color=/^#[0-9a-f]{6}$/i.test(g.hex)?g.hex:'#151515';
-  const [localSelected,setLocalSelected]=useState(null),[draft,setDraft]=useState(null);
+  const [localSelected,setLocalSelected]=useState(null),[draft,setDraft]=useRafState(null);
   const selected=selectedItem===undefined?localSelected:selectedItem;
   const setSelected=item=>{setLocalSelected(item);onSelectItem?.(item);};
   const drag=useRef(null),root=useRef(null),[screenScale,setScreenScale]=useState(0);
@@ -65,7 +68,7 @@ export function CityCarGraphics({layer,viewBox,view,width,height,editable=false,
     drag.current=null;setDraft(null);
     if(commit&&d.view===view&&(d.item!=='motif'||d.preset===g.preset))onGraphicChange?.(withGraphicPlacement(g,view,d.item,d.position,vehicle));
   };
-  const touch=useArtworkTouch({enabled:editable,scope:vehicle+':'+view+':'+g.preset,
+  const touch=useArtworkTouch({ownerId,onMouseStart:(e,key)=>begin(e,key,'move'),enabled:editable,scope:vehicle+':'+view+':'+g.preset,
     placement,clamp:p=>clampPlacement(p,view,vehicle),select:setSelected,
     onDraft:d=>setDraft(d?{item:d.key,view,preset:g.preset,position:d.pos}:null),
     onCommit:(item,pos)=>onGraphicChange?.(withGraphicPlacement(g,view,item,pos,vehicle))});
@@ -80,8 +83,8 @@ export function CityCarGraphics({layer,viewBox,view,width,height,editable=false,
     onPointerCancel:e=>end(e,false),onLostPointerCapture:e=>end(e,false),onDoubleClick:e=>e.stopPropagation(),onContextMenu:blockNative,onDragStart:blockNative});
   return <>
     <CarDecals {...{layer,view,viewBox,width,height,placement,bounds,color}}/>
-    {editable&&<svg ref={root} className="absolute inset-0 h-full w-full" viewBox={viewBox.join(' ')}
-      style={interactionStyle} onContextMenu={blockNative} onDragStart={blockNative} {...touch}>
+    {editable&&<svg ref={root} data-art-owner={ownerId} className="absolute inset-0 h-full w-full" viewBox={viewBox.join(' ')}
+      style={{...interactionStyle,pointerEvents:'none'}} onContextMenu={blockNative} onDragStart={blockNative} {...touch}>
       {[...items.filter(item=>item!==active),...items.filter(item=>item===active)].map(item=><g key={'padding-'+item} data-art-key={item} transform={graphicTransform(view,placement(item),vehicle,item)}>
         <ArtworkHitArea bounds={bounds(item)} selected={item===active} {...pointerHandlers(item,'move')}/>
       </g>)}
@@ -114,4 +117,16 @@ export function CityCarGraphics({layer,viewBox,view,width,height,editable=false,
       })}
     </svg>}
   </>;
+}
+
+export function CityCarGraphics(props){
+ const items=props.layer.graphic.items;
+ if(!Array.isArray(items))return <SingleCarGraphics {...props}/>;
+ return <ArtworkGestureScope>{items.map(item=>{
+  const preset=GRAPHIC_PRESETS.find(p=>p.id===item.preset),kind=item.kind||'motif';
+  const layer={...props.layer,graphic:item,motifPreset:preset,motif:preset?.views[props.view]||null};
+  return <SingleCarGraphics key={item.id} {...props} ownerId={item.id} layer={layer}
+    selectedItem={props.selectedItem===item.id?kind:null} onSelectItem={()=>props.onSelectItem?.(item.id)}
+    onGraphicChange={patch=>props.onGraphicChange?.(updateGraphic(props.layer.graphic,item.id,patch))}/>;
+ })}</ArtworkGestureScope>;
 }

@@ -74,7 +74,8 @@ class QuoteRequest(EstimateInput):
     booking_time: str = Field(default="", max_length=40)
     graphics_notes: str = Field(default="", max_length=500)
     graphics_logo: str = Field(default="", max_length=160000)
-    graphics_configuration: str = Field(default="", max_length=8192)
+    graphics_configuration: str = Field(default="", max_length=65536)
+    graphics_assets: dict[str, str] = Field(default_factory=dict, max_length=12)
     consent: bool
     expected_estimate: EstimateTotal
 
@@ -109,18 +110,73 @@ def decode_graphics_logo(data: str):
         pass
     raise HTTPException(422,"Logo PNG non valido")
 
+def validate_graphic_values(value, depth=0):
+    if depth>8:
+        raise ValueError()
+    if isinstance(value,dict):
+        for key,child in value.items():
+            if key in {"__proto__","constructor","prototype"}:
+                raise ValueError()
+            if key in {"hex","primary","secondary","ink"} and child is not None and not re.fullmatch(r"#[0-9a-fA-F]{6}",str(child)):
+                raise ValueError()
+            if key in {"scale","scaleX","scaleY"} and (not isinstance(child,(int,float)) or not .2<=child<=5):
+                raise ValueError()
+            if key=="crop":
+                if not isinstance(child,dict) or any(k not in {"left","right","top","bottom"} or not isinstance(v,(int,float)) or not 0<=v<=.95 for k,v in child.items()):
+                    raise ValueError()
+                if child.get("left",0)+child.get("right",0)>.950001 or child.get("top",0)+child.get("bottom",0)>.950001:
+                    raise ValueError()
+            validate_graphic_values(child,depth+1)
+    elif isinstance(value,list):
+        if len(value)>12:
+            raise ValueError()
+        for child in value:
+            validate_graphic_values(child,depth+1)
+    elif isinstance(value,str):
+        if len(value)>1000 or value.startswith("data:"):
+            raise ValueError()
+    elif isinstance(value,(int,float)):
+        if not -100000<=value<=100000:
+            raise ValueError()
+    elif value is not None:
+        raise ValueError()
+
 def validate_graphics_logo(data: QuoteRequest):
     graphics = any(line.service=="graphics" for line in data.lines)
     if data.graphics_logo:
         if not graphics:
             raise HTTPException(422,"Il logo richiede una lavorazione grafica")
         decode_graphics_logo(data.graphics_logo)
+    if data.graphics_assets:
+        if not graphics or not data.graphics_configuration:
+            raise HTTPException(422,"Immagini prive di configurazione")
+        for asset in data.graphics_assets.values():
+            decode_graphics_logo(asset)
     if data.graphics_configuration:
-        if not graphics or not data.vehicle.startswith("commercial_"):
+        if not graphics:
             raise HTTPException(422,"Configurazione grafica non valida")
         try:
             config = json.loads(data.graphics_configuration)
             if not isinstance(config, dict):
+                raise ValueError()
+            if config.get("version") == 2:
+                items=config.get("items")
+                if not isinstance(items,list) or not 1<=len(items)<=12:
+                    raise ValueError()
+                ids=set()
+                for item in items:
+                    if not isinstance(item,dict) or not isinstance(item.get("id"),str) or not re.fullmatch(r"[\w-]{1,80}",item["id"]) or item["id"] in ids:
+                        raise ValueError()
+                    ids.add(item["id"])
+                    if item.get("kind") not in {"motif","text","image","logo","company","activity","contacts"} or "logo" in item or "items" in item:
+                        raise ValueError()
+                    if item.get("logoRef") and (item["logoRef"] != item["id"] or item["logoRef"] not in data.graphics_assets):
+                        raise ValueError()
+                    validate_graphic_values(item)
+                refs={item["logoRef"] for item in items if item.get("logoRef")}
+                if set(data.graphics_assets)!=refs:
+                    raise ValueError()
+            elif not data.vehicle.startswith("commercial_") or data.graphics_assets:
                 raise ValueError()
         except (ValueError, RecursionError):
             raise HTTPException(422,"Configurazione grafica non valida")
@@ -226,7 +282,7 @@ def build_wrap_pricing_router(db, require_company_roles):
         request_id="wrap_"+uuid.uuid4().hex
         record={**data.model_dump(exclude={"expected_estimate","consent"}),"request_id":request_id,
             "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
-            "has_graphics_logo":bool(data.graphics_logo),
+            "has_graphics_logo":bool(data.graphics_logo or data.graphics_assets),
             "company_id":user["company_id"],"created_at":datetime.now(timezone.utc).isoformat(),"status":"new","estimate":calculated}
         await db.wrap_quote_requests.insert_one(record)
         return {"request_id":request_id,"status":"new"}
@@ -291,14 +347,14 @@ def build_wrap_pricing_router(db, require_company_roles):
         request_id="wrap_"+uuid.uuid4().hex
         await db.wrap_quote_requests.insert_one({**data.model_dump(exclude={"expected_estimate","consent"}),
             "lines":[EstimateLine(**l).model_dump() for l in calculated["lines"]],
-            "has_graphics_logo":bool(data.graphics_logo),
+            "has_graphics_logo":bool(data.graphics_logo or data.graphics_assets),
             "request_id":request_id,"company_id":doc["_id"],"created_at":datetime.now(timezone.utc).isoformat(),
             "status":"new","estimate":calculated,"source":"public"})
         return {"request_id":request_id,"status":"new"}
 
     @router.get("/requests")
     async def list_requests(user=Depends(require_company_roles("owner", "admin", "member"))):
-        return await db.wrap_quote_requests.find({"company_id":user["company_id"]},{"_id":0,"company_id":0,"graphics_logo":0}).sort("created_at",-1).limit(100).to_list(length=100)
+        return await db.wrap_quote_requests.find({"company_id":user["company_id"]},{"_id":0,"company_id":0,"graphics_logo":0,"graphics_assets":0}).sort("created_at",-1).limit(100).to_list(length=100)
 
     @router.get("/requests/{request_id}/graphics-logo")
     async def download_graphics_logo(request_id: str,user=Depends(require_company_roles("owner","admin","member"))):
@@ -307,6 +363,15 @@ def build_wrap_pricing_router(db, require_company_roles):
             raise HTTPException(404,"Logo non disponibile")
         return Response(decode_graphics_logo(doc["graphics_logo"]),media_type="image/png",
                         headers={"Content-Disposition":'attachment; filename="logo-anteprima.png"',"X-Content-Type-Options":"nosniff","Cache-Control":"no-store"})
+
+    @router.get("/requests/{request_id}/graphics-assets/{asset_id}")
+    async def download_graphics_asset(request_id: str,asset_id: str,user=Depends(require_company_roles("owner","admin","member"))):
+        doc=await db.wrap_quote_requests.find_one({"request_id":request_id,"company_id":user["company_id"]},{"graphics_assets":1})
+        asset=(doc or {}).get("graphics_assets",{}).get(asset_id)
+        if not asset:
+            raise HTTPException(404,"Immagine non disponibile")
+        return Response(decode_graphics_logo(asset),media_type="image/png",
+            headers={"Content-Disposition":'attachment; filename="grafica-anteprima.png"',"X-Content-Type-Options":"nosniff","Cache-Control":"no-store"})
 
     @router.patch("/requests/{request_id}/reviewed")
     async def mark_reviewed(request_id: str, user=Depends(require_company_roles("owner", "admin", "member"))):

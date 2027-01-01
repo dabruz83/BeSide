@@ -1,3 +1,5 @@
+import {memo} from 'react';
+const StaticVehicleLayer=memo(({children})=>children,(a,b)=>a.cacheKey===b.cacheKey);
 import {GroundShadow,VanFloorFade} from './GroundShadow';
 import {MINIBUS_CANVAS,MINIBUS_VIEW_BOX,MINIBUS_SHADOWS} from '../data/minibusRenderAssets';
 import {STATION_CANVAS,STATION_VIEW_BOX,STATION_SHADOWS} from '../data/stationRenderAssets';
@@ -62,6 +64,7 @@ export const VehiclePreview = ({
     return (
       <div className="absolute inset-0 min-w-0 overflow-hidden bg-white"
         style={showroom ? { backgroundColor:'#ada49e', backgroundImage:`url(${showroomRoot}/premium-depth.webp)`, backgroundSize:fullscreen?'cover':'100% 100%',backgroundPosition:'center', backgroundRepeat:'no-repeat' } : undefined}>
+        <StaticVehicleLayer cacheKey={JSON.stringify([vehicleType,view,assets,fullscreen,overlays.filter(layer=>layer.type!=='city-graphic')])}>
         <svg className="absolute inset-0 block h-full w-full overflow-hidden" width="100%" height="100%" viewBox={viewBox.join(' ')}
           preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Vista ${view === 'front' ? 'anteriore' : 'posteriore'} del veicolo`}>
           <defs>
@@ -169,6 +172,7 @@ export const VehiclePreview = ({
           })}
           </g>
         </svg>
+        </StaticVehicleLayer>
         {artwork&&<CityCarGraphics key={vehicleType+view} layer={artwork} viewBox={viewBox} view={view} width={width} height={height}
           editable={editGraphics} onGraphicChange={onGraphicChange} selectedItem={selectedGraphicItem} onSelectItem={onSelectGraphicItem}/>}
         {commercial&&commercialGraphic&&<CommercialArtwork vehicle={vehicleType} graphic={commercialGraphic} view={view}/>}

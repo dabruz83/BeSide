@@ -150,6 +150,35 @@ class TestRoutes(unittest.TestCase):
             self.assertEqual(self.client.get(url,headers={"company":"B"}).status_code,404)
             self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"graphics_configuration":"[]"}).status_code,422)
 
+    def test_multi_graphics_roundtrip_assets_price_and_permissions(self):
+        import json
+        def chunk(tag,data):
+            return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+        raw=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b"\x00\xff\x00\x00\xff"))+chunk(b"IEND",b"")
+        logo="data:image/png;base64,"+base64.b64encode(raw).decode()
+        items=[{"id":"mountain","kind":"motif","preset":"montagne","hex":"#FF0000"},
+               {"id":"stripe","kind":"motif","preset":"striscia-singola","hex":"#00FF00","layout":{"front":{"motif":{"scaleX":1.5,"scaleY":.8,"crop":{"left":.1,"right":.2}}}}},
+               {"id":"brand","kind":"image","logoRef":"brand"}]
+        for vehicle in ("city","suv","wagon","minivan","commercial_compact","commercial_large","commercial_flatbed"):
+            config=json.dumps({"version":2,"items":items})
+            data={"vehicle":vehicle,"lines":[line(service="graphics",manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"quote"},"graphics_configuration":config,"graphics_assets":{"brand":logo}}
+            response=self.client.post("/api/wrap-pricing/requests",json=data)
+            self.assertEqual(response.status_code,201,response.text)
+            rid=response.json()["request_id"]
+            record=next(r for r in self.client.get("/api/wrap-pricing/requests").json() if r["request_id"]==rid)
+            self.assertEqual(record["graphics_configuration"],config)
+            self.assertEqual(len(record["lines"]),1)
+            self.assertNotIn("graphics_assets",record)
+            url=f"/api/wrap-pricing/requests/{rid}/graphics-assets/brand"
+            self.assertEqual(self.client.get(url).content,raw)
+            self.assertEqual(self.client.get(url,headers={"company":"B"}).status_code,404)
+            self.assertEqual(self.client.get(url,headers={"role":"viewer"}).status_code,403)
+        for invalid in [items+[items[0]],items*5,[{**items[0],"scaleX":float('inf')}],[{**items[0],"crop":{"left":.7,"right":.6}}],[{**items[0],"hex":"bad"}], [{**items[0],"logo":"data:image/svg+xml,bad"}]]:
+            bad={**data,"graphics_configuration":json.dumps({"version":2,"items":invalid})}
+            self.assertEqual(self.client.post("/api/wrap-pricing/requests",json=bad).status_code,422)
+        self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"graphics_assets":{"brand":"data:image/png;base64,YQ=="}}).status_code,422)
+        self.assertEqual(self.client.post("/api/wrap-pricing/requests",json={**data,"lines":data["lines"]*2}).status_code,422)
+
     def test_request_stale_price_and_tenant_isolation(self):
         data={"vehicle":"commercial_large","lines":[line(manufacturer="")],"email":"test@example.com","consent":True,"expected_estimate":{"mode":"fixed","min_cents":1}}
         self.assertEqual(self.client.post("/api/wrap-pricing/requests",json=data).status_code,409)

@@ -1,3 +1,4 @@
+import {PreviewToolbar} from '../ui/PreviewToolbar';
 import {FullscreenEditor} from '../preview/FullscreenEditor';
 import {graphicPlacement,withGraphicPlacement} from '../data/graphicPlacement';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,8 @@ import { CITY_CAR_FULL_WRAP_AVAILABLE } from '../data/cityCarInteractiveAssets';
 import { PHOTO_CUSTOMIZATION_ZONES, buildPhotoPreviewFormData, createPhotoPreviewRequest, generatePhotoPreview } from '../data/photoAi';
 import {supportsIndependentWrap,getVehicleInteractiveZones,getVehicleWrapOverlays,getVehicleGlassOverlays,buildVehicleGraphic} from '../data/vehicleRenderProfiles';
 import {usePreviewNavigation} from '../hooks/usePreviewNavigation';
-import { CityGraphicPanel } from '../ui/CityGraphicPanel';
+import {GraphicCollectionPanel as CityGraphicPanel} from '../ui/GraphicCollectionPanel';
+import {graphicItems,updateGraphic} from '../data/graphicCollection';
 import { VehiclePreview } from '../preview/VehiclePreview';
 import { BeforeAfterSlider } from '../preview/BeforeAfterSlider';
 import { PhotoMaskEditor } from '../preview/PhotoMaskEditor';
@@ -221,6 +223,13 @@ export const Personalize = ({
   };
   const editSelected=axis=>{
     if(!graphic||!selectedGraphicItem)return;
+    if(Array.isArray(graphic.items)){
+      const record=graphicItems(graphic).find(i=>i.id===selectedGraphicItem);if(!record)return;
+      const p=graphicPlacement(record,view,record.kind,vehicle);
+      const layout={...record.layout,[view]:{...record.layout?.[view]}};
+      if(!axis)delete layout[view][record.kind];else layout[view][record.kind]={...p,[axis]:!p[axis]};
+      saveGraphic(updateGraphic(graphic,record.id,{layout}));return;
+    }
     const item=selectedGraphicItem;
     if(!axis){
       const positions={...graphic.layout?.[view]};
@@ -265,37 +274,14 @@ export const Personalize = ({
           )}
         </div>
         <div style={previewFloorStyle(cityCar && !uploadedPhoto, !compare)} className="px-1 text-[#282522]">
-        <div className={`flex flex-wrap items-center justify-between gap-1 px-1 py-2 text-xs ${PREVIEW_TOOL_DIVIDER}`}>
-          <div className="flex gap-2">
-            {['front', 'rear'].map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                onClick={() => { resetZoom(); onViewChange(candidate); }}
-                className={`rounded-lg px-3 py-1.5 transition ${view === candidate ? 'border border-transparent bg-[#E0B840] text-[#0D0D1A]' : PREVIEW_TOOL_BUTTON}`}
-              >
-                {candidate === 'front' ? 'Anteriore' : 'Posteriore'}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => window.confirm('Rimuovere tutte le personalizzazioni?') && onResetAll()} className={`flex items-center gap-1 px-3 py-1.5 ${PREVIEW_TOOL_BUTTON}`}>
-            <RotateCcw className="h-4 w-4" /> Ripristina
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-1 px-4 pb-2 pt-0.5">
-          {!uploadedPhoto && <FullscreenEditor onDeselect={()=>setSelectedGraphicItem(null)} view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
-            selected={graphic&&selectedGraphicItem} onFlip={editSelected} onReset={()=>editSelected()}>
-            {editable=>preview(editable,true)}
-          </FullscreenEditor>}
-          {!uploadedPhoto && !compare && <button type="button" onClick={navigation.toggleZoom} className={`px-2 py-1 text-xs ${PREVIEW_TOOL_BUTTON}`}>{zoom>1 ? "Ripristina zoom" : "Zoom 2×"}</button>}
-          <span className="hidden landscape:inline text-xs font-semibold text-[#282522]">{price}</span>
-          <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
-          <button type="button" onClick={() => photoInputRef.current?.click()} className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold ${PREVIEW_TOOL_BUTTON}`}>
-            <ImagePlus className="h-4 w-4" /> Carica la tua foto
-          </button>
-          {!uploadedPhoto && overlays.length > 0 && <button type="button" onClick={() => setCompare(value => !value)} className={`px-3 py-2 text-xs ${PREVIEW_TOOL_BUTTON}`}>{compare ? 'Chiudi confronto' : 'Prima / Dopo'}</button>}
-          {uploadedPhoto && <button type="button" onClick={clearUploadedPhoto} className={`inline-flex items-center gap-1 px-3 py-2 text-xs ${PREVIEW_TOOL_BUTTON}`}><X className="h-4 w-4" /> Torna al configuratore 2D</button>}
-        </div>
+        <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange}/>
+        <PreviewToolbar view={view} onViewChange={v=>{resetZoom();onViewChange(v);}} compare={compare} onCompare={()=>setCompare(v=>!v)} canCompare={!uploadedPhoto&&overlays.length>0}
+          zoom={zoom} onZoom={navigation.toggleZoom} canZoom={!uploadedPhoto&&!compare}
+          onPhoto={()=>photoInputRef.current?.click()} hasPhoto={!!uploadedPhoto} onClearPhoto={clearUploadedPhoto}
+          selected={!uploadedPhoto&&!compare&&graphic&&selectedGraphicItem} onFlip={editSelected} onResetItem={()=>editSelected()}
+          onResetAll={()=>window.confirm('Rimuovere tutte le personalizzazioni?')&&onResetAll()}
+          fullscreen={<FullscreenEditor disabled={!!uploadedPhoto} onDeselect={()=>setSelectedGraphicItem(null)} view={view} onViewChange={v=>{setSelectedGraphicItem(null);onViewChange(v);}}
+            selected={graphic&&selectedGraphicItem} onFlip={editSelected} onReset={()=>editSelected()}>{editable=>preview(editable,true)}</FullscreenEditor>}/>
         </div>
       </section>
 
@@ -406,7 +392,7 @@ export const Personalize = ({
         </div>
       </div>}
         <div ref={zoneControlsRef}>
-        {currentZone==='graphics' ? <CityGraphicPanel vehicle={vehicle} selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} selectedItem={selectedGraphicItem} onSelectItem={setSelectedGraphicItem} onChange={g=>onColorChange('graphics',g)} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
+        {currentZone==='graphics' ? <CityGraphicPanel vehicle={vehicle} selection={zoneSelections.graphics} view={view} onViewChange={onViewChange} selectedItem={selectedGraphicItem} onSelectItem={setSelectedGraphicItem} onChange={saveGraphic} onRemove={()=>onResetZone('graphics')}/> : tintZone ? <div className="space-y-2">
           <p className="text-sm text-white">{currentZone === 'vetri' ? 'Oscuramento vetri posteriori' : 'Pellicole fari posteriori'}</p>
           <p className="text-xs text-[#AAA]">{currentZone === 'vetri' ? 'VLT: percentuale di luce trasmessa dalla pellicola.' : 'Anteprima estetica; verificare omologazione e conformità prima dell’uso su strada.'}</p>
           <div className="grid grid-cols-4 gap-1">

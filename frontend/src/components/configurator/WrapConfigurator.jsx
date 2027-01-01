@@ -24,7 +24,7 @@ import { Personalize } from './steps/Personalize';
 import { CommercialPersonalize } from './steps/CommercialPersonalize';
 import { PriceSelectionPanel } from './ui/PriceSelectionPanel';
 import { isCommercial, commercialBaseAssets, commercialFinalAssets, commercialOverlays } from './data/commercialAssets';
-import {commercialQuoteArtwork} from './utils/commercialQuote';
+import {graphicQuoteArtwork} from './utils/graphicQuote';
 import { calculateManualPrice, formatEstimate, requestLines, VEHICLE_PRICE_IDS } from './utils/manualPricing';
 import { Step4_Tinting } from './steps/Step4_Tinting';
 import { Step5_Booking } from './steps/Step5_Booking';
@@ -101,7 +101,7 @@ export const WrapConfigurator = ({ publicToken = null }) => {
     try {
       const payload={vehicle:VEHICLE_PRICE_IDS[state.vehicle],lines,email:state.customerEmail,
         base_color:state.baseColor?.label||'',booking_date:state.booking.date||'',booking_time:state.booking.time||'',
-        ...(commercial?commercialQuoteArtwork(state.zoneSelections.graphics):{graphics_notes:state.zoneSelections.graphics?.notes||'',graphics_logo:supportsIndependentWrap(state.vehicle)?state.zoneSelections.graphics?.logo?.data||'':''}),consent:true};
+        ...graphicQuoteArtwork(state.zoneSelections.graphics,commercial),consent:true};
       const {data:checked}=await axios.post(pricingUrl+'/estimate',{vehicle:payload.vehicle,lines});
       if(checked.mode!==estimate.mode||checked.min_cents!==estimate.min_cents||checked.max_cents!==estimate.max_cents){
         const {data}=await axios.get(pricingUrl);setPriceList(data);

@@ -41,7 +41,7 @@ export function getMinibusWrapOverlays(selections={},view){
  const graphic=selections.graphics&&buildMinibusGraphic(selections.graphics);
  if(graphic){
    const motifPreset=MINIBUS_GRAPHIC_PRESETS.find(p=>p.id===graphic.preset),motif=motifPreset?.views[view];
-   if(motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'minibus',graphic,motif,motifPreset,mask:MINIBUS_MASKS.full_wrap[view],source:MINIBUS_REFERENCE[view]});
+   if(graphic.items?.length||motif||graphic.text||graphic.logo)layers.push({type:'city-graphic',vehicle:'minibus',graphic,motif,motifPreset,mask:MINIBUS_MASKS.full_wrap[view],source:MINIBUS_REFERENCE[view]});
  }
  return layers.filter(Boolean);
 }
