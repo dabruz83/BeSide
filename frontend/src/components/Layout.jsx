@@ -89,7 +89,7 @@ export const Layout = ({ children }) => {
   return (
     <div
       className={(isCalendarPage ? "h-[100dvh] overflow-hidden " : "min-h-screen ") + "bg-background" + (activeWork ? " has-work-timer" : "")}
-      style={{ "--mobile-nav-height": showMobileNavLabels ? "76px" : "58px" }}
+      style={{ "--mobile-nav-height": showMobileNavLabels ? "62px" : "50px" }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
