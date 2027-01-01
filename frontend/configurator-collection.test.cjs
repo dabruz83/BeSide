@@ -81,3 +81,22 @@ test('side calibration never replaces the existing hood or roof plane',async()=>
   const base=graphicPlane('front',p,vehicle,'motif');assert.equal(base.name,'cofano');assert.deepEqual(graphicPlane('front',{...p,surfaceProjection:[.5,0,0,.5]},vehicle,'motif'),base);
  }
 });
+test('linked sizes propagate in both directions without moving or recropping either view; independent sizes stay separate',async()=>{
+ const {syncGraphicViews}=await load('data/graphicViewSync.js'),{graphicCollection,updateGraphic}=await load('data/graphicCollection.js');
+ const {BODY_SURFACES,surfacePoint}=await load('data/bodySurfaceMapping.js');
+ const {COMMERCIAL_GRAPHIC_PROFILES}=await load('data/commercialGraphicProfiles.js');
+ for(const vehicle of Object.keys(BODY_SURFACES)){
+  const c=vehicle.startsWith('commercial'),field=c?'placements':'layout',p=surfacePoint(BODY_SURFACES[vehicle].front,.5,.5),origin=c?COMMERCIAL_GRAPHIC_PROFILES[vehicle].front.motif:[0,0];
+  let g=syncGraphicViews(graphicCollection([{id:'sizing',kind:'motif',preset:'montagne',...(c?{layout:'geo'}:{}),[field]:{front:{motif:{x:p.x-origin[0],y:p.y-origin[1],scale:1,rotation:12,crop:{left:.1}}}}}]),null,'front',vehicle);
+  for(const view of ['front','rear'])for(const axis of ['scale','scaleX','scaleY']){
+   const value=view==='front'?1.4:1.6,other=view==='front'?'rear':'front',previous=g.items[0][field][other].motif;
+   const changed=updateGraphic(g,'sizing',{[field]:{...g.items[0][field],[view]:{motif:{...g.items[0][field][view].motif,[axis]:value}}}});
+   g=syncGraphicViews(changed,g,view,vehicle);
+   assert.equal(g.items[0][field][other].motif[axis],value);assert.equal(g.items[0].viewSync.independent,false);
+   for(const k of ['x','y','rotation','crop','surfaceProjection'])assert.deepEqual(g.items[0][field][other].motif[k],previous[k]);
+   const independent=updateGraphic(g,'sizing',{viewSync:{source:view,independent:true}}),before=independent.items[0][field][other];
+   const resized=updateGraphic(independent,'sizing',{[field]:{...independent.items[0][field],[view]:{motif:{...independent.items[0][field][view].motif,[axis]:1.8}}}});
+   assert.deepEqual(syncGraphicViews(resized,independent,view,vehicle).items[0][field][other],before);
+  }
+ }
+});

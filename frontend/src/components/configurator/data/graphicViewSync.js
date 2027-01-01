@@ -11,8 +11,19 @@ export function syncGraphicViews(next,previous,view,vehicle,realignId){
  const commercial=vehicle.startsWith('commercial'),old=graphicItems(previous,commercial),other=view==='front'?'rear':'front';
  return graphicCollection(graphicItems(next,commercial).map(item=>{
   const before=old.find(i=>i.id===item.id),field=commercial?'placements':'layout';
-  const changed=JSON.stringify(item[field]?.[view])!==JSON.stringify(before?.[field]?.[view])||styles.some(k=>item[k]!==before?.[k])||JSON.stringify(item.viewStyle?.[view])!==JSON.stringify(before?.viewStyle?.[view]);
+  const changed=JSON.stringify(item[field]?.[view],(k,v)=>k==='lockAspect'?undefined:v)!==JSON.stringify(before?.[field]?.[view],(k,v)=>k==='lockAspect'?undefined:v)||styles.some(k=>item[k]!==before?.[k])||JSON.stringify(item.viewStyle?.[view])!==JSON.stringify(before?.viewStyle?.[view]);
   let sync=item.viewSync||{source:view,independent:!!before};
+  // Resizing either linked view updates dimensions only. Its calibrated plane
+  // already compensates perspective; never remap position/crop during a resize.
+  const key=item.kind,position=g=>commercial?commercialPlacement(vehicle,g,view,key):graphicPlacement(g,view,key,vehicle);
+  const current=position(item),prior=before&&position(before),sizeKeys=['scale','scaleX','scaleY'];
+  const resized=prior&&sizeKeys.some(k=>(current[k]??1)!==(prior[k]??1));
+  const onlySize=prior&&[...new Set([...Object.keys(current),...Object.keys(prior)])].every(k=>[...sizeKeys,'lockAspect'].includes(k)||(typeof current[k]==='number'&&typeof prior[k]==='number'?Math.abs(current[k]-prior[k])<1e-6:JSON.stringify(current[k])===JSON.stringify(prior[k])));
+  if(resized&&onlySize&&!sync.independent&&!realignId){
+   const target=item[field]?.[other]?.[key]||(commercial?commercialPlacement(vehicle,item,other,key):graphicPlacement(item,other,key,vehicle));
+   const dimensions=Object.fromEntries(sizeKeys.map(k=>[k,current[k]??1]));
+   return {...item,viewSync:sync,[field]:{...item[field],[other]:{...item[field]?.[other],[key]:{...target,...dimensions}}}};
+  }
   if(realignId===item.id)sync={source:view,independent:false};
   else if(changed&&sync.source!==view)sync={...sync,independent:true};
   const style={...item.viewStyle};
